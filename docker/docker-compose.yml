@@ -42,6 +42,6 @@ services:
         check_urdf /tmp/rover_ekf.urdf &&
         xacro src/rover_description/urdf/rover.urdf.xacro publish_odom_tf:=true > /tmp/rover_diffdrive.urdf &&
         check_urdf /tmp/rover_diffdrive.urdf &&
-        colcon test --packages-select rover_mission &&
+        colcon test --packages-select rover_mission --python-testing pytest &&
         colcon test-result --verbose
       "
