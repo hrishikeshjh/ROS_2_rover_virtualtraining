@@ -146,9 +146,9 @@ class MissionTracker:
         return scan_min
 
     def record_plan(self, points: Sequence[Point2D]) -> float:
-        """Record a global plan polyline, tracking the initial/longest active plan."""
+        """Record a global plan polyline, ignoring shorter stale/tail replans."""
         length = compute_path_length(points)
-        if self._goal_planned_m <= 1e-6 and length > 0.0:
+        if length > self._goal_planned_m:
             self._goal_planned_m = length
         return length
 

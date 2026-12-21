@@ -87,9 +87,10 @@ class TestMissionMetrics(unittest.TestCase):
         self.assertTrue(g1.succeeded)
         self.assertAlmostEqual(g1.min_clearance_m, 0.55)
 
-        # Goal 2: failed attempt after 1 m detour
+        # Goal 2: failed attempt after 1 m detour (also receives a short stale tail plan first)
         tracker.start_goal()
-        tracker.record_plan([(4.0, 0.0), (4.0, 2.0)])
+        tracker.record_plan([(3.9, 0.0), (4.0, 0.0)])  # stale tail from Goal 1 (0.1 m)
+        tracker.record_plan([(4.0, 0.0), (4.0, 2.0)])  # real Goal 2 plan (2.0 m)
         tracker.record_scan([0.32, float('nan')], range_min=0.15, range_max=12.0)
         tracker.record_odom(4.0, 1.0)
         tracker.finish_goal('lap1_study', False, 8.0, straight_line_m=2.0, attempts=2, reason='failed')

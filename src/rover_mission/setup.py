@@ -20,7 +20,6 @@ setup(
     maintainer_email='hrishikeshjhapersonal@gmail.com',
     description='Autonomous multi-waypoint patrol controller and quantitative metrics logger.',
     license='MIT',
-    tests_require=['pytest'],
     entry_points={
         'console_scripts': [
             'patrol_waypoints = rover_mission.patrol_waypoints:main',
