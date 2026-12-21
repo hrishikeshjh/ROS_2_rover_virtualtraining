@@ -1,0 +1,47 @@
+services:
+  sim:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ros2-slam-rover:jazzy
+    container_name: ros2-slam-rover-sim
+    network_mode: host
+    ipc: host
+    stdin_open: true
+    tty: true
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - QT_X11_NO_MITSHM=1
+      - XAUTHORITY=/tmp/.docker.xauth
+      - LIBGL_ALWAYS_SOFTWARE=${LIBGL_ALWAYS_SOFTWARE:-0}
+    volumes:
+      - ..:/workspace:rw
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    devices:
+      - /dev/dri:/dev/dri
+    working_dir: /workspace
+    command: bash
+
+  ci:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ros2-slam-rover:jazzy
+    profiles: ["ci"]
+    environment:
+      - LIBGL_ALWAYS_SOFTWARE=1
+    volumes:
+      - ..:/workspace:rw
+    working_dir: /workspace
+    command: >
+      bash -c "
+        source /opt/ros/jazzy/setup.bash &&
+        colcon build --symlink-install &&
+        source install/setup.bash &&
+        xacro src/rover_description/urdf/rover.urdf.xacro publish_odom_tf:=false > /tmp/rover_ekf.urdf &&
+        check_urdf /tmp/rover_ekf.urdf &&
+        xacro src/rover_description/urdf/rover.urdf.xacro publish_odom_tf:=true > /tmp/rover_diffdrive.urdf &&
+        check_urdf /tmp/rover_diffdrive.urdf &&
+        colcon test --packages-select rover_mission &&
+        colcon test-result --verbose
+      "
