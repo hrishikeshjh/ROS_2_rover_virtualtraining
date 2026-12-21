@@ -1,10 +1,10 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-  <!-- 360-degree 2D LiDAR mounted unobstructed above chassis (z = 0.17 m above ground) -->
+  <!-- 360-degree 2D LiDAR mounted unobstructed above chassis (z = 0.19 m above ground) -->
   <xacro:property name="lidar_x" value="0.04"/>
   <xacro:property name="lidar_y" value="0.0"/>
-  <xacro:property name="lidar_z" value="0.11"/>
+  <xacro:property name="lidar_z" value="0.13"/>
   <xacro:property name="lidar_radius" value="0.035"/>
   <xacro:property name="lidar_height" value="0.04"/>
   <xacro:property name="lidar_mass" value="0.18"/>
@@ -16,6 +16,14 @@
   </joint>
 
   <link name="lidar_link">
+    <!-- Mounting riser connecting LiDAR housing flush to chassis top -->
+    <visual>
+      <origin xyz="0 0 -0.03" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.025" length="0.02"/>
+      </geometry>
+      <material name="rover_slate"/>
+    </visual>
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
