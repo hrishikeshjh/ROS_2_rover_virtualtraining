@@ -1,0 +1,27 @@
+# ROS 2 colcon workspace artifacts
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+
+# Generated / temporary files
+*.urdf
+*.log
+*.swp
+*.swo
+*~
+.DS_Store
+.vscode/
+.idea/
+
+# Runtime mission logs (keep sample/docs outputs intentionally committed if desired)
+mission_metrics_*.json
+mission_metrics_*.csv
+frames_*.pdf
+frames_*.gv
