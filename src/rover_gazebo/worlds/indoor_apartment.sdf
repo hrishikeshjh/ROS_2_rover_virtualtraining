@@ -1,0 +1,296 @@
+<?xml version="1.0" ?>
+<!--
+  indoor_apartment.sdf — 12 m x 10 m 4-room indoor apartment for Gazebo Harmonic.
+  Layout (world frame, x in [-6, 6], y in [-5, 5], wall height 1.0 m, thickness 0.15 m):
+    - SW: Living Room  (rover spawns at (-4.2, -2.5, 0.01), yaw = 0.0)
+    - SE: Kitchen      (island + counter along east wall)
+    - NE: Study/Office (pillar landmark + desk)
+    - NW: Bedroom      (bed + bookshelf + crate)
+  Doorways (all 1.40 m wide >= 2x rover diameter):
+    - West  (SW <-> NW): y =  0.0, x in [-3.6, -2.2]
+    - East  (SE <-> NE): y =  0.0, x in [ 2.2,  3.6]
+    - South (SW <-> SE): x =  0.0, y in [-3.2, -1.8]
+    - North (NW <-> NE): x =  0.0, y in [ 1.8,  3.2]
+-->
+<sdf version="1.9">
+  <world name="indoor_apartment">
+
+    <!-- Core Gazebo Harmonic system plugins -->
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>1000</real_time_update_rate>
+    </physics>
+
+    <gravity>0 0 -9.81</gravity>
+
+    <scene>
+      <ambient>0.45 0.45 0.48 1.0</ambient>
+      <background>0.75 0.80 0.86 1.0</background>
+      <shadows>true</shadows>
+    </scene>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.85 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.3 0.2 -0.9</direction>
+    </light>
+
+    <!-- Ground plane -->
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>24 20</size>
+            </plane>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>1.0</mu>
+                <mu2>1.0</mu2>
+              </ode>
+            </friction>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>24 20</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.82 0.80 0.76 1</ambient>
+            <diffuse>0.82 0.80 0.76 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Perimeter and interior walls -->
+    <model name="apartment_walls">
+      <static>true</static>
+
+      <!-- Outer perimeter walls -->
+      <link name="wall_north">
+        <pose>0.0 5.0 0.5 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>12.15 0.15 1.0</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>12.15 0.15 1.0</size></box></geometry>
+          <material><ambient>0.92 0.91 0.88 1</ambient><diffuse>0.92 0.91 0.88 1</diffuse></material>
+        </visual>
+      </link>
+
+      <link name="wall_south">
+        <pose>0.0 -5.0 0.5 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>12.15 0.15 1.0</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>12.15 0.15 1.0</size></box></geometry>
+          <material><ambient>0.92 0.91 0.88 1</ambient><diffuse>0.92 0.91 0.88 1</diffuse></material>
+        </visual>
+      </link>
+
+      <link name="wall_east">
+        <pose>6.0 0.0 0.5 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.15 10.15 1.0</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.15 10.15 1.0</size></box></geometry>
+          <material><ambient>0.92 0.91 0.88 1</ambient><diffuse>0.92 0.91 0.88 1</diffuse></material>
+        </visual>
+      </link>
+
+      <link name="wall_west">
+        <pose>-6.0 0.0 0.5 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.15 10.15 1.0</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.15 10.15 1.0</size></box></geometry>
+          <material><ambient>0.92 0.91 0.88 1</ambient><diffuse>0.92 0.91 0.88 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- Horizontal divider (y = 0.0) leaving 1.40 m doors at x in [-3.6, -2.2] and [2.2, 3.6] -->
+      <link name="wall_mid_h_west">
+        <pose>-4.8 0.0 0.5 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>2.4 0.15 1.0</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>2.4 0.15 1.0</size></box></geometry>
+          <material><ambient>0.85 0.84 0.80 1</ambient><diffuse>0.85 0.84 0.80 1</diffuse></material>
+        </visual>
+      </link>
+
+      <link name="wall_mid_h_center">
+        <pose>0.0 0.0 0.5 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>4.4 0.15 1.0</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>4.4 0.15 1.0</size></box></geometry>
+          <material><ambient>0.85 0.84 0.80 1</ambient><diffuse>0.85 0.84 0.80 1</diffuse></material>
+        </visual>
+      </link>
+
+      <link name="wall_mid_h_east">
+        <pose>4.8 0.0 0.5 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>2.4 0.15 1.0</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>2.4 0.15 1.0</size></box></geometry>
+          <material><ambient>0.85 0.84 0.80 1</ambient><diffuse>0.85 0.84 0.80 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- Vertical divider (x = 0.0) leaving 1.40 m doors at y in [-3.2, -1.8] and [1.8, 3.2] -->
+      <link name="wall_mid_v_south">
+        <pose>0.0 -4.1 0.5 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.15 1.8 1.0</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.15 1.8 1.0</size></box></geometry>
+          <material><ambient>0.85 0.84 0.80 1</ambient><diffuse>0.85 0.84 0.80 1</diffuse></material>
+        </visual>
+      </link>
+
+      <link name="wall_mid_v_center">
+        <pose>0.0 0.0 0.5 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.15 3.6 1.0</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.15 3.6 1.0</size></box></geometry>
+          <material><ambient>0.85 0.84 0.80 1</ambient><diffuse>0.85 0.84 0.80 1</diffuse></material>
+        </visual>
+      </link>
+
+      <link name="wall_mid_v_north">
+        <pose>0.0 4.1 0.5 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.15 1.8 1.0</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.15 1.8 1.0</size></box></geometry>
+          <material><ambient>0.85 0.84 0.80 1</ambient><diffuse>0.85 0.84 0.80 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- SW Living Room furniture -->
+    <model name="coffee_table">
+      <static>true</static>
+      <pose>-2.5 -3.6 0.225 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>1.2 0.7 0.45</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>1.2 0.7 0.45</size></box></geometry>
+          <material><ambient>0.55 0.36 0.22 1</ambient><diffuse>0.55 0.36 0.22 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="sofa">
+      <static>true</static>
+      <pose>-5.3 -1.0 0.325 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.7 1.4 0.65</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.7 1.4 0.65</size></box></geometry>
+          <material><ambient>0.28 0.38 0.50 1</ambient><diffuse>0.28 0.38 0.50 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- SE Kitchen furniture -->
+    <model name="kitchen_island">
+      <static>true</static>
+      <pose>2.9 -2.5 0.425 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>1.0 1.2 0.85</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>1.0 1.2 0.85</size></box></geometry>
+          <material><ambient>0.36 0.42 0.44 1</ambient><diffuse>0.36 0.42 0.44 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="kitchen_counter">
+      <static>true</static>
+      <pose>5.5 -3.6 0.425 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.6 1.8 0.85</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.6 1.8 0.85</size></box></geometry>
+          <material><ambient>0.46 0.46 0.48 1</ambient><diffuse>0.46 0.46 0.48 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- NE Study / Office furniture -->
+    <model name="office_desk">
+      <static>true</static>
+      <pose>4.8 3.8 0.375 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>1.5 0.7 0.75</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>1.5 0.7 0.75</size></box></geometry>
+          <material><ambient>0.58 0.42 0.28 1</ambient><diffuse>0.58 0.42 0.28 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="study_pillar">
+      <static>true</static>
+      <pose>2.0 2.5 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.45 0.45 1.0</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.45 0.45 1.0</size></box></geometry>
+          <material><ambient>0.62 0.62 0.64 1</ambient><diffuse>0.62 0.62 0.64 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- NW Bedroom furniture -->
+    <model name="bed">
+      <static>true</static>
+      <pose>-4.8 3.6 0.275 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>1.8 1.4 0.55</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>1.8 1.4 0.55</size></box></geometry>
+          <material><ambient>0.34 0.48 0.40 1</ambient><diffuse>0.34 0.48 0.40 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="bookshelf">
+      <static>true</static>
+      <pose>-1.6 4.4 0.45 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>1.2 0.45 0.90</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>1.2 0.45 0.90</size></box></geometry>
+          <material><ambient>0.44 0.30 0.20 1</ambient><diffuse>0.44 0.30 0.20 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="storage_crate">
+      <static>true</static>
+      <pose>-1.5 1.4 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.55 0.55 0.50</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.55 0.55 0.50</size></box></geometry>
+          <material><ambient>0.72 0.54 0.24 1</ambient><diffuse>0.72 0.54 0.24 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>
