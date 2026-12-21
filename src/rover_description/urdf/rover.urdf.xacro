@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="slam_rover">
+
+  <!-- Set publish_odom_tf:=true only for Phase 2 standalone runs without EKF -->
+  <xacro:arg name="publish_odom_tf" default="false"/>
+
+  <xacro:include filename="$(find rover_description)/urdf/inertial_macros.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/rover_core.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/sensors.xacro"/>
+  <xacro:include filename="$(find rover_description)/urdf/gazebo_plugins.xacro"/>
+
+  <xacro:rover_gazebo_plugins publish_odom_tf="$(arg publish_odom_tf)"/>
+
+</robot>

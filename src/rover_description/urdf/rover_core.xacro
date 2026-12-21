@@ -1,0 +1,152 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Rover geometry & mass properties (single source of truth) -->
+  <xacro:property name="chassis_length" value="0.40"/>
+  <xacro:property name="chassis_width" value="0.28"/>
+  <xacro:property name="chassis_height" value="0.12"/>
+  <xacro:property name="chassis_mass" value="4.0"/>
+  <xacro:property name="ground_clearance" value="0.03"/>
+
+  <xacro:property name="wheel_radius" value="0.06"/>
+  <xacro:property name="wheel_width" value="0.04"/>
+  <xacro:property name="wheel_mass" value="0.4"/>
+  <xacro:property name="wheel_separation" value="0.34"/>
+  <xacro:property name="wheel_offset_y" value="${wheel_separation / 2.0}"/>
+
+  <xacro:property name="caster_radius" value="0.03"/>
+  <xacro:property name="caster_mass" value="0.15"/>
+  <xacro:property name="caster_offset_x" value="0.15"/>
+  <!-- Caster center z in base_link so bottom touches z=0 in world -->
+  <xacro:property name="caster_offset_z" value="${caster_radius - wheel_radius}"/>
+
+  <!-- Chassis center z relative to base_link (axle height = wheel_radius) -->
+  <xacro:property name="chassis_center_z" value="${ground_clearance + chassis_height/2.0 - wheel_radius}"/>
+
+  <!-- Materials -->
+  <material name="rover_slate">
+    <color rgba="0.18 0.22 0.28 1.0"/>
+  </material>
+  <material name="rover_accent">
+    <color rgba="0.12 0.56 0.85 1.0"/>
+  </material>
+  <material name="wheel_rubber">
+    <color rgba="0.10 0.10 0.12 1.0"/>
+  </material>
+  <material name="caster_steel">
+    <color rgba="0.65 0.68 0.72 1.0"/>
+  </material>
+  <material name="sensor_dark">
+    <color rgba="0.08 0.08 0.10 1.0"/>
+  </material>
+
+  <!-- Ground projection frame (strictly at z = 0.0) -->
+  <link name="base_footprint"/>
+
+  <joint name="base_footprint_to_base_link" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${wheel_radius}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Chassis link centered at wheel axle height -->
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 ${chassis_center_z}" rpy="0 0 0"/>
+      <geometry>
+        <box size="${chassis_length} ${chassis_width} ${chassis_height}"/>
+      </geometry>
+      <material name="rover_slate"/>
+    </visual>
+    <!-- Front heading indicator strip -->
+    <visual>
+      <origin xyz="${chassis_length/2.0 - 0.02} 0 ${chassis_center_z + chassis_height/2.0 + 0.005}" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.04 ${chassis_width * 0.7} 0.01"/>
+      </geometry>
+      <material name="rover_accent"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${chassis_center_z}" rpy="0 0 0"/>
+      <geometry>
+        <box size="${chassis_length} ${chassis_width} ${chassis_height}"/>
+      </geometry>
+    </collision>
+    <xacro:inertial_box mass="${chassis_mass}" x="${chassis_length}" y="${chassis_width}" z="${chassis_height}">
+      <origin xyz="0 0 ${chassis_center_z}" rpy="0 0 0"/>
+    </xacro:inertial_box>
+  </link>
+
+  <!-- Driven wheel macro (rotates around +Y axis) -->
+  <xacro:macro name="drive_wheel" params="prefix y_sign">
+    <link name="${prefix}_wheel_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+        <material name="wheel_rubber"/>
+      </visual>
+      <!-- Visual hub bar to make wheel rotation visible -->
+      <visual>
+        <origin xyz="0 ${y_sign * (wheel_width/2.0 + 0.002)} 0" rpy="0 0 0"/>
+        <geometry>
+          <box size="${wheel_radius * 1.1} 0.004 0.014"/>
+        </geometry>
+        <material name="rover_accent"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+      </collision>
+      <xacro:inertial_cylinder mass="${wheel_mass}" length="${wheel_width}" radius="${wheel_radius}">
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+      </xacro:inertial_cylinder>
+    </link>
+
+    <joint name="${prefix}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${prefix}_wheel_link"/>
+      <origin xyz="0 ${y_sign * wheel_offset_y} 0" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <dynamics damping="0.05" friction="0.01"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:drive_wheel prefix="left" y_sign="1"/>
+  <xacro:drive_wheel prefix="right" y_sign="-1"/>
+
+  <!-- Passive low-friction caster macro (front & rear prevent pitch rocking) -->
+  <xacro:macro name="caster_wheel" params="link_name joint_name x_pos">
+    <link name="${link_name}">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <sphere radius="${caster_radius}"/>
+        </geometry>
+        <material name="caster_steel"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <sphere radius="${caster_radius}"/>
+        </geometry>
+      </collision>
+      <xacro:inertial_sphere mass="${caster_mass}" radius="${caster_radius}">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+      </xacro:inertial_sphere>
+    </link>
+
+    <joint name="${joint_name}" type="fixed">
+      <parent link="base_link"/>
+      <child link="${link_name}"/>
+      <origin xyz="${x_pos} 0 ${caster_offset_z}" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:caster_wheel link_name="caster_wheel_link" joint_name="caster_wheel_joint" x_pos="${caster_offset_x}"/>
+  <xacro:caster_wheel link_name="rear_caster_wheel_link" joint_name="rear_caster_wheel_joint" x_pos="${-caster_offset_x}"/>
+
+</robot>
