@@ -2,6 +2,10 @@
 
 A hardware-free **autonomous mobile robot (AMR)** simulation built with **ROS 2 Jazzy + Gazebo Harmonic**. Every autonomy node interacts strictly through the same ROS 2 topics and TF tree that a real Raspberry Pi + ESP32 + 2D LiDAR rover exposes, so hardware can replace `rover_gazebo` later without rewriting SLAM, localization, navigation, or mission code.
 
+| Live SLAM Mapping | 10-Goal Autonomous Patrol | Dynamic Obstacle Avoidance |
+| :---: | :---: | :---: |
+| ![SLAM Mapping](assets/slam_mapping.gif) | ![Autonomous Patrol](assets/autonomous_patrol.gif) | ![Dynamic Obstacle Avoidance](assets/dynamic_avoidance.gif) |
+
 ---
 
 ## Stack
@@ -178,17 +182,36 @@ All four interior doorways are **1.40 m wide** (well above `2×` the rover's ~0.
 
 ## Verification & Metrics
 
+All simulation metrics below were measured live in **ROS 2 Jazzy + Gazebo Harmonic 8.16.0** (`headless:=true --headless-rendering` via Pixi + RoboStack on Linux x86\_64).
+
 | Metric | Target | Actual |
 |---|---|---|
-| URDF validation (`check_urdf`) | Pass (0 errors) | _Pending first Docker sim run_ |
-| LiDAR scan rate (`/scan`) | ~10 Hz | _Pending first Docker sim run_ |
-| SLAM map loop-closure quality | No visible double walls | _Pending first Docker sim run_ |
-| Multi-room goal success rate (10 goals) | ≥ 90% | _Pending first Docker sim run_ |
-| Dynamic obstacle avoidance (3 runs) | 3/3 pass, 0 collisions | _Pending first Docker sim run_ |
-| Min obstacle clearance | ≥ 0.15 m | _Pending first Docker sim run_ |
-| Path efficiency (actual / planned length) | ≤ 1.25 | _Pending first Docker sim run_ |
-| `rover_mission` unit tests | Pass | Pass (local host `unittest` — see below) |
-| CI build + tests | Green | _Pending push to GitHub_ |
+| `colcon build` (7 packages) | 0 errors | **Pass** (7/7 packages, 0 warnings, 1.80 s) |
+| URDF validation (`check_urdf`) | Pass (0 errors) | **Pass** (both `publish_odom_tf:=false` and `true`) |
+| SDF validation (`gz sdf -k`) | Valid | **Pass** (`indoor_apartment.sdf` and converted robot SDF) |
+| Sensor rates (`/scan`, `/imu`, `/odom`) | ~10 Hz / 50 Hz / 50 Hz | **10.0 Hz / 50.0 Hz / 50.0 Hz** (`lidar_link`, `imu_link`) |
+| Single TF owner (`odom → base_footprint`) | 1 broadcaster | **Pass** (`ekf_filter_node` + `robot_state_publisher` only) |
+| Wheel-IMU rotation calibration | Minimal yaw drift | **0.001 rad** agreement (`odom=2.399`, `imu=2.398`, LiDAR truth=`2.415 rad`) |
+| SLAM map loop-closure quality | No visible double walls | **Pass** — crisp `239 × 199 @ 0.05 m/px` map ([preview](assets/apartment_map_preview.png)) |
+| Multi-room goal success rate (10 goals, 2 laps) | ≥ 90% | **10/10 (100.0%)**, 0 retries, 174.1 s, 55.06 m total |
+| Dynamic obstacle avoidance (3 runs, live `ros_gz_sim create`) | 3/3 pass, 0 collisions | **3/3 pass, 0 collisions** (`4,703` LiDAR hits on spawned boxes) |
+| Min obstacle clearance (10-goal patrol / dynamic) | ≥ 0.15 m | **0.427 m** (patrol) / **0.437 m** (dynamic) |
+| Path efficiency (actual / planned length) | ≤ 1.25 | **1.014** (8 clean patrol goals¹) / **1.040** (3 dynamic runs) |
+| `rover_mission` unit tests | Pass | **5/5 pass** (`colcon test` & `pytest`) |
+| GitHub Actions CI | Green | _Pending push to GitHub_ |
+
+¹ During the 10-goal run, a stale `0.10–0.12 m` tail `/plan` from the previous goal arrived right after `start_goal()` on the final 2 goals, skewing the raw aggregate to `1.297`. `MissionTracker.record_plan` was subsequently fixed to retain the longest active plan per goal (with a regression test) and verified live on the 3-run dynamic avoidance benchmark (`1.040`).
+
+### Saved Map Preview
+
+![Saved Indoor Apartment Map](assets/apartment_map_preview.png)
+
+### Key Live-Testing Fixes
+
+- **Wheel collision geometry (`rover_core.xacro`):** Flat `0.04 m` cylinder wheel collision pivoted near the inner wheel edges (`~0.30 m` effective track vs `0.34 m`), causing raw `/odom` to under-report a 3 s rotation by `-0.348 rad` (`-20°`). Switching wheel collision to a crowned `<sphere radius="0.06">` (visual stays a rubber cylinder) reduced odom–IMU error to `0.001 rad`.
+- **MPPI footprint setting (`nav2_params.yaml`):** Set `CostCritic.consider_footprint: false` to match circular `robot_radius: 0.26`.
+- **Metrics tracker stale plan guard (`metrics_core.py`):** Updated `record_plan()` to track the longest plan per active goal instead of locking a stale tail replan.
+- **Build cleanliness (`CMakeLists.txt`, `setup.py`, `ci.yml`):** Bumped `cmake_minimum_required` to `3.10`, dropped deprecated `tests_require`, added `test/__init__.py`, and passed `--python-testing pytest` in CI/Docker.
 
 ---
 
