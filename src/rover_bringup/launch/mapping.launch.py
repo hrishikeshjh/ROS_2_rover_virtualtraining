@@ -18,6 +18,7 @@ def generate_launch_description():
     default_rviz = os.path.join(pkg_description, 'rviz', 'nav_view.rviz')
 
     use_sim_time = LaunchConfiguration('use_sim_time')
+    world = LaunchConfiguration('world')
     headless = LaunchConfiguration('headless')
     use_rviz = LaunchConfiguration('use_rviz')
     rviz_config = LaunchConfiguration('rviz_config')
@@ -28,6 +29,7 @@ def generate_launch_description():
         ),
         launch_arguments={
             'use_sim_time': use_sim_time,
+            'world': world,
             'headless': headless,
             'use_ekf_tf': 'true',
         }.items(),
@@ -62,6 +64,11 @@ def generate_launch_description():
             'use_sim_time',
             default_value='true',
             description='Use simulation (/clock) time',
+        ),
+        DeclareLaunchArgument(
+            'world',
+            default_value='apartment',
+            description='World shorthand (apartment | warehouse) or SDF path',
         ),
         DeclareLaunchArgument(
             'headless',
