@@ -135,11 +135,18 @@
       </geometry>
       <material name="wheel_rubber"/>
     </visual>
-    <!-- Front cyan heading LED strip -->
+    <!-- Dual front cyan LED accent bars flanking the nose RGB-D camera -->
     <visual>
-      <origin xyz="${chassis_length/2.0 - 0.022} 0 ${chassis_center_z + chassis_height/2.0 + 0.005}" rpy="0 0 0"/>
+      <origin xyz="${chassis_length/2.0 - 0.022} 0.095 ${chassis_center_z + chassis_height/2.0 + 0.005}" rpy="0 0 0"/>
       <geometry>
-        <box size="0.028 ${chassis_width * 0.72} 0.009"/>
+        <box size="0.022 0.055 0.009"/>
+      </geometry>
+      <material name="rover_accent"/>
+    </visual>
+    <visual>
+      <origin xyz="${chassis_length/2.0 - 0.022} -0.095 ${chassis_center_z + chassis_height/2.0 + 0.005}" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.022 0.055 0.009"/>
       </geometry>
       <material name="rover_accent"/>
     </visual>

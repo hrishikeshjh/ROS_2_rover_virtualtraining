@@ -110,4 +110,65 @@
     </xacro:inertial_box>
   </link>
 
+  <!-- Front stereo RGB-D camera module (RealSense D435/OAK-D form factor).
+       Top sits at z = 0.176 m world, strictly below the 0.190 m LiDAR scan plane. -->
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="0.184 0.0 0.103" rpy="0 0 0"/>
+  </joint>
+
+  <link name="camera_link">
+    <!-- Aluminum camera housing -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.026 0.094 0.026"/>
+      </geometry>
+      <material name="wheel_alloy"/>
+    </visual>
+    <!-- Front dark optical faceplate -->
+    <visual>
+      <origin xyz="0.012 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.004 0.086 0.020"/>
+      </geometry>
+      <material name="sensor_glass"/>
+    </visual>
+    <!-- Stereo IR + center RGB lens rings -->
+    <visual>
+      <origin xyz="0.0145 0.028 0" rpy="0 ${pi/2} 0"/>
+      <geometry><cylinder radius="0.0055" length="0.003"/></geometry>
+      <material name="sensor_dark"/>
+    </visual>
+    <visual>
+      <origin xyz="0.0145 0.0 0" rpy="0 ${pi/2} 0"/>
+      <geometry><cylinder radius="0.0065" length="0.003"/></geometry>
+      <material name="rover_accent"/>
+    </visual>
+    <visual>
+      <origin xyz="0.0145 -0.028 0" rpy="0 ${pi/2} 0"/>
+      <geometry><cylinder radius="0.0055" length="0.003"/></geometry>
+      <material name="sensor_dark"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.026 0.094 0.026"/>
+      </geometry>
+    </collision>
+    <xacro:inertial_box mass="0.072" x="0.026" y="0.094" z="0.026">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </xacro:inertial_box>
+  </link>
+
+  <!-- ROS REP-103 camera optical frame (+Z forward, +X right, +Y down) -->
+  <joint name="camera_optical_joint" type="fixed">
+    <parent link="camera_link"/>
+    <child link="camera_optical_frame"/>
+    <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+  </joint>
+
+  <link name="camera_optical_frame"/>
+
 </robot>
