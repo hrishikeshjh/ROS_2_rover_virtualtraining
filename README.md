@@ -51,12 +51,19 @@ This project has taken a **long, iterative stretch of development** to bring fro
 | <img src="assets/slam_mapping.gif" alt="Live SLAM Mapping GIF" width="300"/> | <img src="assets/autonomous_patrol.gif" alt="Autonomous Patrol GIF" width="300"/> | <img src="assets/dynamic_avoidance.gif" alt="Dynamic Obstacle Avoidance GIF" width="300"/> |
 | Online async `slam_toolbox` mapping with loop closure across all 4 rooms (`239 × 199 @ 0.05 m/px`). | `MPPIController` + `SmacPlanner2D` hitting **10/10 goals (100%)** through 1.40 m doorways. | Live `ros_gz_sim` obstacles detected by `/scan` (red dots) and bypassed with **0 collisions**. |
 
+### Room-by-Room PBR Interior Views (`ogre2`)
+
+| Kitchen (Marble, Tile, Sink & Espresso) | Study / Office (Walnut Desk, Lamp & Column) | Bedroom (Platform Bed & Stocked Bookshelf) |
+| :---: | :---: | :---: |
+| <img src="assets/gazebo_kitchen_pov.png" alt="Kitchen PBR Render" width="300"/> | <img src="assets/gazebo_study_pov.png" alt="Study PBR Render" width="300"/> | <img src="assets/gazebo_bedroom_pov.png" alt="Bedroom PBR Render" width="300"/> |
+| Veined marble island & counter, fruit bowl, stainless sink, espresso machine & dynamic parcel. | Architectural plinth column, walnut desk, glowing lamp, widescreen monitor & wall art. | Walnut platform bed, sage duvet, 45-book stocked bookshelf & oak floorboards. |
+
 ### Rover Close-Up & Saved Occupancy Grid Map
 
-| Differential-Drive Rover (Gazebo `ogre2` Close-Up) | Saved SLAM Map (`apartment_map.pgm`) |
+| Multi-Deck Rover (Gazebo `ogre2` Close-Up) | Saved SLAM Map (`apartment_map.pgm`) |
 | :---: | :---: |
 | <img src="assets/gazebo_rover_closeup.png" alt="Rover Close-Up in Gazebo Harmonic" width="460"/> | <img src="assets/apartment_map_preview.png" alt="Saved Indoor Apartment Map" width="410"/> |
-| `0.40 × 0.28 × 0.12 m` chassis, cyan heading strip & wheel hub bars, crowned sphere wheel collision, dual casters, elevated 360° LiDAR turret (`z = 0.19 m`), and center-mounted IMU. | Clean 4-room occupancy grid with crisp perimeter walls, interior dividers, 1.40 m doorways, and all furniture landmarks — zero double walls. |
+| Dual-deck chassis with brass standoffs, recessed electronics bay, front rubber bumper, cyan LED strip, alloy rims + cyan spokes, elevated 360° optical LiDAR turret (`z = 0.19 m`), and center-mounted IMU PCB. | Clean 4-room occupancy grid with crisp perimeter walls, interior dividers, 1.40 m doorways, and all furniture landmarks — zero double walls. |
 
 ### Quantitative Benchmark Dashboard
 
@@ -77,16 +84,16 @@ All metrics below were measured live in **ROS 2 Jazzy + Gazebo Sim 8.16.0 (Harmo
 | SDF validation (`gz sdf -k`) | Valid | **Pass** (`indoor_apartment.sdf` and converted robot SDF) |
 | Sensor rates (`/scan`, `/imu`, `/odom`) | ~10 Hz / 50 Hz / 50 Hz | **10.0 Hz / 50.0 Hz / 50.0 Hz** (`lidar_link`, `imu_link`) |
 | Single TF owner (`odom → base_footprint`) | 1 broadcaster | **Pass** (`ekf_filter_node` + `robot_state_publisher` only) |
-| Turn calibration (3 s @ `0.8 rad/s`) | Minimal yaw drift | **0.001 rad** odom–IMU diff (`odom=2.399`, `imu=2.398`, LiDAR=`2.415 rad`) |
+| Turn calibration (3 s @ `0.8 rad/s`, DART) | Minimal yaw drift | **`+0.0000 rad`** odom–IMU diff (`odom=2.320`, `imu=2.320`, LiDAR=`2.345 rad`) |
 | SLAM loop-closure quality | No double walls | **Pass** — crisp `239 × 199 @ 0.05 m/px` map |
-| Multi-room patrol (10 goals, 2 laps) | ≥ 90% | **10/10 (100.0%)**, 0 retries, `174.1 s`, `55.06 m` total |
+| Multi-room patrol (10 goals, 2 laps, v2 world) | ≥ 90% | **10/10 (100.0%)**, 0 retries, `179.6 s`, `54.75 m` total |
 | Dynamic obstacle avoidance (3 boxes) | 3/3 pass, 0 collisions | **3/3 pass, 0 collisions** (`4,703` LiDAR hits on spawned boxes) |
-| Min obstacle clearance | ≥ 0.15 m | **`0.427 m`** (patrol) / **`0.437 m`** (dynamic) |
-| Path efficiency (actual / planned) | ≤ 1.25 | **`1.014`** (8 clean patrol goals¹) / **`1.040`** (3 dynamic runs) |
+| Min obstacle clearance | ≥ 0.15 m | **`0.440 m`** (v2 patrol) / **`0.437 m`** (dynamic) |
+| Path efficiency (actual / planned) | ≤ 1.25 | **`1.013`** (all 10 v2 patrol goals) / **`1.040`** (3 dynamic runs) |
 | `rover_mission` unit tests | Pass | **5/5 pass** (`colcon test` & `pytest`) |
 | GitHub Actions CI | Green | Configured in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 
-<sub>¹ On the final 2 goals of the 10-goal run, a stale `0.10–0.12 m` tail `/plan` from the previous goal arrived immediately after `start_goal()`, skewing the raw aggregate to `1.297`. `MissionTracker.record_plan()` was updated to retain the longest active plan per goal (with a regression test) and verified live in the 3-run dynamic avoidance benchmark (`1.040`).</sub>
+<sub>Note: v2 upgrades run on explicit **DART physics** (`dantzig` solver, `ode` collision detector, 1 kHz step), anisotropic rubber/hardwood contact parameters (`minDepth=0.001`, `maxVel=0.1`), dynamic IMU random-walk bias drift (MPU6050/BNO055-class), 7 seamless procedural PBR textures, cutaway walls with baseboards/door jambs/thresholds, multi-part furniture, and 3 rigid-body dynamic props (`static=false`).</sub>
 
 ---
 
