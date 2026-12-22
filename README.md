@@ -32,13 +32,13 @@ This project has taken a **long, iterative stretch of development** to bring fro
 - Diagnosing subtle **real-world physics and integration bugs** during live runs — including flat cylinder wheel collision causing a **−20° rotation error** in DART physics and skewing the northern SLAM rooms, YAML 1.1 parsing `1e-9` as a string in EKF covariance matrices, `MPPIController` footprint/radius mismatch crashing `controller_server`, stale tail `/plan` messages skewing efficiency metrics, and `ros_gz_sim create` overriding SDF `<pose>` defaults.
 - Building and validating **live multi-room SLAM loop closure**, **10-goal autonomous patrol benchmarks**, and **LiDAR-verified dynamic obstacle avoidance runs**.
 
-> **🚧 This project is far from finished — development will continue actively.**
+> **🚧 This project continues to evolve actively.**
+> Already completed since the initial simulation milestone: **front stereo RGB-D camera (`640×360` RGB + depth)**, **2 moving dynamic pedestrians** (LiDAR & camera visible), **seamless procedural PBR textures**, and **DART 1 kHz physics**.
 > Planned next milestones include:
 > - **Physical hardware bring-up** (ESP32 motor driver + quadrature encoders + PID via micro-ROS / serial, Raspberry Pi, RPLIDAR/LD06, and MPU6050/BNO055 IMU).
-> - **Front RGB / Depth camera integration** for perception, obstacle classification, and visual telemetry.
+> - **RGB-D perception** (object/person detection, semantic costmap layers, and visual odometry).
 > - **Autonomous frontier exploration** so the rover maps unknown environments without scripted driving loops.
-> - **Moving dynamic agents** (walking pedestrians / crossing obstacles) and larger multi-room worlds.
-> - **Expanded CI automation**, automated Nav2 regression tests, and continuous controller/costmap tuning.
+> - **Expanded CI automation**, automated Nav2 regression tests, and larger multi-room worlds.
 
 ---
 
@@ -51,12 +51,31 @@ This project has taken a **long, iterative stretch of development** to bring fro
 | <img src="assets/slam_mapping.gif" alt="Live SLAM Mapping GIF" width="300"/> | <img src="assets/autonomous_patrol.gif" alt="Autonomous Patrol GIF" width="300"/> | <img src="assets/dynamic_avoidance.gif" alt="Dynamic Obstacle Avoidance GIF" width="300"/> |
 | Online async `slam_toolbox` mapping with loop closure across all 4 rooms (`239 × 199 @ 0.05 m/px`). | `MPPIController` + `SmacPlanner2D` hitting **10/10 goals (100%)** through 1.40 m doorways. | Live `ros_gz_sim` obstacles detected by `/scan` (red dots) and bypassed with **0 collisions**. |
 
+### Live Front RGB-D Camera (Rover First-Person View)
+
+<div align="center">
+  <img src="assets/rover_fpv_rgbd.gif" alt="Live Front RGB-D Camera Stream During Patrol" width="88%"/>
+  <br/>
+  <sub>Real synchronized side-by-side <b>RGB (640×360)</b> and <b>metric Depth (0.2–6.0 m)</b> streams from <code>camera_link</code> during autonomous multi-room patrol past the moving pedestrians.</sub>
+</div>
+
+| Rover FPV RGB (`camera_link`) | Rover FPV Depth (`32FC1`) |
+| :---: | :---: |
+| <img src="assets/rover_fpv_rgb.png" alt="Rover Front RGB Camera" width="430"/> | <img src="assets/rover_fpv_depth.png" alt="Rover Front Depth Camera" width="430"/> |
+
+### Room-by-Room PBR Interior Views (`ogre2`)
+
+| Kitchen (Marble, Tile, Sink & Espresso) | Study / Office (Walnut Desk, Lamp & Column) | Bedroom (Platform Bed & Stocked Bookshelf) |
+| :---: | :---: | :---: |
+| <img src="assets/gazebo_kitchen_pov.png" alt="Kitchen PBR Render" width="300"/> | <img src="assets/gazebo_study_pov.png" alt="Study PBR Render" width="300"/> | <img src="assets/gazebo_bedroom_pov.png" alt="Bedroom PBR Render" width="300"/> |
+| Veined marble island & counter, fruit bowl, stainless sink, espresso machine & dynamic parcel. | Architectural plinth column, walnut desk, glowing lamp, widescreen monitor & wall art. | Walnut platform bed, sage duvet, 45-book stocked bookshelf & oak floorboards. |
+
 ### Rover Close-Up & Saved Occupancy Grid Map
 
-| Differential-Drive Rover (Gazebo `ogre2` Close-Up) | Saved SLAM Map (`apartment_map.pgm`) |
+| Multi-Deck Rover (Gazebo `ogre2` Close-Up) | Saved SLAM Map (`apartment_map.pgm`) |
 | :---: | :---: |
 | <img src="assets/gazebo_rover_closeup.png" alt="Rover Close-Up in Gazebo Harmonic" width="460"/> | <img src="assets/apartment_map_preview.png" alt="Saved Indoor Apartment Map" width="410"/> |
-| `0.40 × 0.28 × 0.12 m` chassis, cyan heading strip & wheel hub bars, crowned sphere wheel collision, dual casters, elevated 360° LiDAR turret (`z = 0.19 m`), and center-mounted IMU. | Clean 4-room occupancy grid with crisp perimeter walls, interior dividers, 1.40 m doorways, and all furniture landmarks — zero double walls. |
+| Dual-deck chassis with brass standoffs, recessed electronics bay, front rubber bumper, **stereo RGB-D camera** flanked by dual cyan LEDs, alloy rims + cyan spokes, elevated 360° optical LiDAR turret (`z = 0.19 m`), and center-mounted IMU PCB. | Clean 4-room occupancy grid with crisp perimeter walls, interior dividers, 1.40 m doorways, and all furniture landmarks — zero double walls. |
 
 ### Quantitative Benchmark Dashboard
 
@@ -77,16 +96,18 @@ All metrics below were measured live in **ROS 2 Jazzy + Gazebo Sim 8.16.0 (Harmo
 | SDF validation (`gz sdf -k`) | Valid | **Pass** (`indoor_apartment.sdf` and converted robot SDF) |
 | Sensor rates (`/scan`, `/imu`, `/odom`) | ~10 Hz / 50 Hz / 50 Hz | **10.0 Hz / 50.0 Hz / 50.0 Hz** (`lidar_link`, `imu_link`) |
 | Single TF owner (`odom → base_footprint`) | 1 broadcaster | **Pass** (`ekf_filter_node` + `robot_state_publisher` only) |
-| Turn calibration (3 s @ `0.8 rad/s`) | Minimal yaw drift | **0.001 rad** odom–IMU diff (`odom=2.399`, `imu=2.398`, LiDAR=`2.415 rad`) |
+| Turn calibration (3 s @ `0.8 rad/s`, DART) | Minimal yaw drift | **`+0.0000 rad`** odom–IMU diff (`odom=2.320`, `imu=2.320`, LiDAR=`2.345 rad`) |
 | SLAM loop-closure quality | No double walls | **Pass** — crisp `239 × 199 @ 0.05 m/px` map |
-| Multi-room patrol (10 goals, 2 laps) | ≥ 90% | **10/10 (100.0%)**, 0 retries, `174.1 s`, `55.06 m` total |
+| Multi-room patrol (10 goals, 2 laps, v2 world) | ≥ 90% | **10/10 (100.0%)**, 0 retries, `179.6 s`, `54.75 m` total |
+| Patrol w/ 2 moving pedestrians (5 goals, 1 lap) | ≥ 90% | **5/5 (100.0%)**, 0 retries, `91.8 s`, `eff = 1.013`, `min_clr = 0.445 m` |
+| Front RGB-D camera (`/camera/*`) | Live RGB + Depth | **`640×360 rgb8` + `32FC1` depth** (`0.39–5.90 m`, `fx = 457.0`), 0 LiDAR occlusion |
 | Dynamic obstacle avoidance (3 boxes) | 3/3 pass, 0 collisions | **3/3 pass, 0 collisions** (`4,703` LiDAR hits on spawned boxes) |
-| Min obstacle clearance | ≥ 0.15 m | **`0.427 m`** (patrol) / **`0.437 m`** (dynamic) |
-| Path efficiency (actual / planned) | ≤ 1.25 | **`1.014`** (8 clean patrol goals¹) / **`1.040`** (3 dynamic runs) |
+| Min obstacle clearance | ≥ 0.15 m | **`0.440 m`** (v2 patrol) / **`0.437 m`** (dynamic) |
+| Path efficiency (actual / planned) | ≤ 1.25 | **`1.013`** (all 10 v2 patrol goals) / **`1.040`** (3 dynamic runs) |
 | `rover_mission` unit tests | Pass | **5/5 pass** (`colcon test` & `pytest`) |
 | GitHub Actions CI | Green | Configured in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 
-<sub>¹ On the final 2 goals of the 10-goal run, a stale `0.10–0.12 m` tail `/plan` from the previous goal arrived immediately after `start_goal()`, skewing the raw aggregate to `1.297`. `MissionTracker.record_plan()` was updated to retain the longest active plan per goal (with a regression test) and verified live in the 3-run dynamic avoidance benchmark (`1.040`).</sub>
+<sub>Note: v2 upgrades run on explicit **DART physics** (`dantzig` solver, `ode` collision detector, 1 kHz step), anisotropic rubber/hardwood contact parameters (`minDepth=0.001`, `maxVel=0.1`), dynamic IMU random-walk bias drift (MPU6050/BNO055-class), 7 seamless procedural PBR textures, cutaway walls with baseboards/door jambs/thresholds, multi-part furniture, and 3 rigid-body dynamic props (`static=false`).</sub>
 
 ---
 
@@ -142,7 +163,10 @@ map
 | `/odom` | `nav_msgs/msg/Odometry` | Base → EKF | Raw differential-drive wheel odometry (50 Hz) |
 | `/odometry/filtered` | `nav_msgs/msg/Odometry` | EKF → SLAM/Nav2 | Fused wheel odom + IMU (30 Hz) |
 | `/scan` | `sensor_msgs/msg/LaserScan` | LiDAR → SLAM/Nav2 | 360° planar scan (`0.15–12.0 m`, 10 Hz, `lidar_link`) |
-| `/imu` | `sensor_msgs/msg/Imu` | IMU → EKF | 50 Hz, Gaussian noise, `imu_link` |
+| `/imu` | `sensor_msgs/msg/Imu` | IMU → EKF | 50 Hz, Gaussian noise + dynamic bias drift, `imu_link` |
+| `/camera/image` | `sensor_msgs/msg/Image` | RGB-D → ROS/RViz | `640×360 rgb8`, 10 Hz, `camera_link` |
+| `/camera/depth_image` | `sensor_msgs/msg/Image` | RGB-D → ROS | `640×360 32FC1` (`0.2–6.0 m`), 10 Hz, `camera_link` |
+| `/camera/camera_info` | `sensor_msgs/msg/CameraInfo` | RGB-D → ROS | Camera intrinsics (`fx = 457.0`), `camera_link` |
 | `/joint_states` | `sensor_msgs/msg/JointState` | Base → RSP | Driven wheel joint states |
 | `/map` | `nav_msgs/msg/OccupancyGrid` | SLAM / Map Server → Nav2 | Saved as `apartment_map.{yaml,pgm}` |
 

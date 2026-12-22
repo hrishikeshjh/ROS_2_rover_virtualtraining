@@ -22,22 +22,45 @@
 
   <!-- Chassis center z relative to base_link (axle height = wheel_radius) -->
   <xacro:property name="chassis_center_z" value="${ground_clearance + chassis_height/2.0 - wheel_radius}"/>
+  <!-- Real rover batteries and DC motors sit below the deck centerline -->
+  <xacro:property name="chassis_com_z" value="${chassis_center_z - 0.015}"/>
 
-  <!-- Materials -->
+  <!-- Materials (shared by RViz2 and Gazebo Harmonic ogre2) -->
   <material name="rover_slate">
-    <color rgba="0.18 0.22 0.28 1.0"/>
+    <color rgba="0.17 0.21 0.27 1.0"/>
+  </material>
+  <material name="rover_deck">
+    <color rgba="0.23 0.27 0.34 1.0"/>
+  </material>
+  <material name="rover_core_dark">
+    <color rgba="0.11 0.13 0.16 1.0"/>
   </material>
   <material name="rover_accent">
-    <color rgba="0.12 0.56 0.85 1.0"/>
+    <color rgba="0.10 0.65 0.90 1.0"/>
+  </material>
+  <material name="rover_taillight">
+    <color rgba="0.88 0.18 0.16 1.0"/>
+  </material>
+  <material name="brass_standoff">
+    <color rgba="0.78 0.64 0.30 1.0"/>
   </material>
   <material name="wheel_rubber">
-    <color rgba="0.10 0.10 0.12 1.0"/>
+    <color rgba="0.09 0.09 0.11 1.0"/>
+  </material>
+  <material name="wheel_alloy">
+    <color rgba="0.56 0.60 0.66 1.0"/>
   </material>
   <material name="caster_steel">
-    <color rgba="0.65 0.68 0.72 1.0"/>
+    <color rgba="0.72 0.75 0.79 1.0"/>
   </material>
   <material name="sensor_dark">
-    <color rgba="0.08 0.08 0.10 1.0"/>
+    <color rgba="0.07 0.08 0.10 1.0"/>
+  </material>
+  <material name="sensor_glass">
+    <color rgba="0.04 0.05 0.07 1.0"/>
+  </material>
+  <material name="pcb_green">
+    <color rgba="0.12 0.48 0.26 1.0"/>
   </material>
 
   <!-- Ground projection frame (strictly at z = 0.0) -->
@@ -49,23 +72,96 @@
     <origin xyz="0 0 ${wheel_radius}" rpy="0 0 0"/>
   </joint>
 
-  <!-- Chassis link centered at wheel axle height -->
+  <!-- Multi-deck differential-drive chassis link centered at wheel axle height -->
   <link name="base_link">
+    <!-- Lower aluminum base plate -->
     <visual>
-      <origin xyz="0 0 ${chassis_center_z}" rpy="0 0 0"/>
+      <origin xyz="0 0 ${chassis_center_z - 0.0475}" rpy="0 0 0"/>
       <geometry>
-        <box size="${chassis_length} ${chassis_width} ${chassis_height}"/>
+        <box size="${chassis_length} ${chassis_width} 0.025"/>
       </geometry>
       <material name="rover_slate"/>
     </visual>
-    <!-- Front heading indicator strip -->
+    <!-- Recessed electronics bay (Pi + ESP32 + motor drivers) -->
     <visual>
-      <origin xyz="${chassis_length/2.0 - 0.02} 0 ${chassis_center_z + chassis_height/2.0 + 0.005}" rpy="0 0 0"/>
+      <origin xyz="0.02 0 ${chassis_center_z - 0.002}" rpy="0 0 0"/>
       <geometry>
-        <box size="0.04 ${chassis_width * 0.7} 0.01"/>
+        <box size="${chassis_length * 0.74} ${chassis_width * 0.78} 0.068"/>
+      </geometry>
+      <material name="rover_core_dark"/>
+    </visual>
+    <!-- Rear Li-ion battery pack housing -->
+    <visual>
+      <origin xyz="${-chassis_length/2.0 + 0.055} 0 ${chassis_center_z - 0.002}" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.085 ${chassis_width * 0.72} 0.068"/>
+      </geometry>
+      <material name="rover_slate"/>
+    </visual>
+    <!-- Four brass corner standoffs connecting lower plate to upper deck -->
+    <visual>
+      <origin xyz="0.165 0.115 ${chassis_center_z + 0.002}" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.008" length="0.076"/></geometry>
+      <material name="brass_standoff"/>
+    </visual>
+    <visual>
+      <origin xyz="0.165 -0.115 ${chassis_center_z + 0.002}" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.008" length="0.076"/></geometry>
+      <material name="brass_standoff"/>
+    </visual>
+    <visual>
+      <origin xyz="-0.165 0.115 ${chassis_center_z + 0.002}" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.008" length="0.076"/></geometry>
+      <material name="brass_standoff"/>
+    </visual>
+    <visual>
+      <origin xyz="-0.165 -0.115 ${chassis_center_z + 0.002}" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.008" length="0.076"/></geometry>
+      <material name="brass_standoff"/>
+    </visual>
+    <!-- Upper anodized deck plate -->
+    <visual>
+      <origin xyz="0 0 ${chassis_center_z + 0.051}" rpy="0 0 0"/>
+      <geometry>
+        <box size="${chassis_length} ${chassis_width} 0.018"/>
+      </geometry>
+      <material name="rover_deck"/>
+    </visual>
+    <!-- Front rubberized bumper trim -->
+    <visual>
+      <origin xyz="${chassis_length/2.0 + 0.006} 0 ${chassis_center_z - 0.042}" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.012 ${chassis_width * 0.90} 0.022"/>
+      </geometry>
+      <material name="wheel_rubber"/>
+    </visual>
+    <!-- Dual front cyan LED accent bars flanking the nose RGB-D camera -->
+    <visual>
+      <origin xyz="${chassis_length/2.0 - 0.022} 0.095 ${chassis_center_z + chassis_height/2.0 + 0.005}" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.022 0.055 0.009"/>
       </geometry>
       <material name="rover_accent"/>
     </visual>
+    <visual>
+      <origin xyz="${chassis_length/2.0 - 0.022} -0.095 ${chassis_center_z + chassis_height/2.0 + 0.005}" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.022 0.055 0.009"/>
+      </geometry>
+      <material name="rover_accent"/>
+    </visual>
+    <!-- Rear dual taillight bars -->
+    <visual>
+      <origin xyz="${-chassis_length/2.0 - 0.003} 0.075 ${chassis_center_z + 0.051}" rpy="0 0 0"/>
+      <geometry><box size="0.006 0.055 0.010"/></geometry>
+      <material name="rover_taillight"/>
+    </visual>
+    <visual>
+      <origin xyz="${-chassis_length/2.0 - 0.003} -0.075 ${chassis_center_z + 0.051}" rpy="0 0 0"/>
+      <geometry><box size="0.006 0.055 0.010"/></geometry>
+      <material name="rover_taillight"/>
+    </visual>
+    <!-- Simplified bounding collision hull matching chassis envelope -->
     <collision>
       <origin xyz="0 0 ${chassis_center_z}" rpy="0 0 0"/>
       <geometry>
@@ -73,13 +169,14 @@
       </geometry>
     </collision>
     <xacro:inertial_box mass="${chassis_mass}" x="${chassis_length}" y="${chassis_width}" z="${chassis_height}">
-      <origin xyz="0 0 ${chassis_center_z}" rpy="0 0 0"/>
+      <origin xyz="-0.01 0 ${chassis_com_z}" rpy="0 0 0"/>
     </xacro:inertial_box>
   </link>
 
   <!-- Driven wheel macro (rotates around +Y axis) -->
   <xacro:macro name="drive_wheel" params="prefix y_sign">
     <link name="${prefix}_wheel_link">
+      <!-- Matte rubber tire -->
       <visual>
         <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
         <geometry>
@@ -87,13 +184,29 @@
         </geometry>
         <material name="wheel_rubber"/>
       </visual>
-      <!-- Visual hub bar to make wheel rotation visible -->
+      <!-- Brushed alloy rim -->
       <visual>
-        <origin xyz="0 ${y_sign * (wheel_width/2.0 + 0.002)} 0" rpy="0 0 0"/>
+        <origin xyz="0 ${y_sign * 0.001} 0" rpy="${pi/2} 0 0"/>
         <geometry>
-          <box size="${wheel_radius * 1.1} 0.004 0.014"/>
+          <cylinder radius="${wheel_radius * 0.68}" length="${wheel_width + 0.002}"/>
+        </geometry>
+        <material name="wheel_alloy"/>
+      </visual>
+      <!-- Visual spoke bar to make wheel rotation unmistakable -->
+      <visual>
+        <origin xyz="0 ${y_sign * (wheel_width/2.0 + 0.003)} 0" rpy="0 0 0"/>
+        <geometry>
+          <box size="${wheel_radius * 1.15} 0.004 0.012"/>
         </geometry>
         <material name="rover_accent"/>
+      </visual>
+      <!-- Steel axle hub cap -->
+      <visual>
+        <origin xyz="0 ${y_sign * (wheel_width/2.0 + 0.005)} 0" rpy="${pi/2} 0 0"/>
+        <geometry>
+          <cylinder radius="0.012" length="0.006"/>
+        </geometry>
+        <material name="sensor_dark"/>
       </visual>
       <!-- Sphere collision gives an exact point contact patch at y = +/-wheel_separation/2 -->
       <collision>
@@ -112,7 +225,8 @@
       <child link="${prefix}_wheel_link"/>
       <origin xyz="0 ${y_sign * wheel_offset_y} 0" rpy="0 0 0"/>
       <axis xyz="0 1 0"/>
-      <dynamics damping="0.05" friction="0.01"/>
+      <limit effort="4.0" velocity="12.0"/>
+      <dynamics damping="0.08" friction="0.02"/>
     </joint>
   </xacro:macro>
 
@@ -122,6 +236,15 @@
   <!-- Passive low-friction caster macro (front & rear prevent pitch rocking) -->
   <xacro:macro name="caster_wheel" params="link_name joint_name x_pos">
     <link name="${link_name}">
+      <!-- Steel caster mounting yoke above ball -->
+      <visual>
+        <origin xyz="0 0 ${caster_radius * 0.65}" rpy="0 0 0"/>
+        <geometry>
+          <cylinder radius="${caster_radius * 0.85}" length="${caster_radius * 0.7}"/>
+        </geometry>
+        <material name="rover_slate"/>
+      </visual>
+      <!-- Polished steel caster sphere -->
       <visual>
         <origin xyz="0 0 0" rpy="0 0 0"/>
         <geometry>

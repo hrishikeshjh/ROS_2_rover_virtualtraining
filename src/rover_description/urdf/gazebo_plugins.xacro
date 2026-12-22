@@ -10,31 +10,42 @@
     <gazebo reference="imu_joint">
       <preserveFixedJoint>true</preserveFixedJoint>
     </gazebo>
+    <gazebo reference="camera_joint">
+      <preserveFixedJoint>true</preserveFixedJoint>
+    </gazebo>
 
-    <!-- Contact friction parameters -->
+    <!-- Tire and caster surface contact parameters tuned for DART stability -->
     <gazebo reference="left_wheel_link">
-      <mu1>1.0</mu1>
-      <mu2>1.0</mu2>
+      <mu1>1.05</mu1>
+      <mu2>0.95</mu2>
       <kp>1000000.0</kp>
       <kd>100.0</kd>
+      <minDepth>0.001</minDepth>
+      <maxVel>0.1</maxVel>
     </gazebo>
     <gazebo reference="right_wheel_link">
-      <mu1>1.0</mu1>
-      <mu2>1.0</mu2>
+      <mu1>1.05</mu1>
+      <mu2>0.95</mu2>
       <kp>1000000.0</kp>
       <kd>100.0</kd>
+      <minDepth>0.001</minDepth>
+      <maxVel>0.1</maxVel>
     </gazebo>
     <gazebo reference="caster_wheel_link">
       <mu1>0.001</mu1>
       <mu2>0.001</mu2>
       <kp>1000000.0</kp>
       <kd>100.0</kd>
+      <minDepth>0.001</minDepth>
+      <maxVel>0.1</maxVel>
     </gazebo>
     <gazebo reference="rear_caster_wheel_link">
       <mu1>0.001</mu1>
       <mu2>0.001</mu2>
       <kp>1000000.0</kp>
       <kd>100.0</kd>
+      <minDepth>0.001</minDepth>
+      <maxVel>0.1</maxVel>
     </gazebo>
 
     <!-- Gazebo Harmonic DiffDrive & JointStatePublisher systems -->
@@ -105,7 +116,7 @@
       </sensor>
     </gazebo>
 
-    <!-- IMU sensor (requires gz-sim-imu-system in world SDF) -->
+    <!-- IMU sensor modeled after MPU6050/BNO055 datasheet noise + random-walk bias drift -->
     <gazebo reference="imu_link">
       <sensor name="imu_sensor" type="imu">
         <pose>0 0 0 0 0 0</pose>
@@ -119,24 +130,30 @@
               <noise type="gaussian">
                 <mean>0.0</mean>
                 <stddev>0.0002</stddev>
-                <bias_mean>0.0000075</bias_mean>
-                <bias_stddev>0.0000008</bias_stddev>
+                <bias_mean>0.00005</bias_mean>
+                <bias_stddev>0.00001</bias_stddev>
+                <dynamic_bias_stddev>0.00002</dynamic_bias_stddev>
+                <dynamic_bias_correlation_time>100.0</dynamic_bias_correlation_time>
               </noise>
             </x>
             <y>
               <noise type="gaussian">
                 <mean>0.0</mean>
                 <stddev>0.0002</stddev>
-                <bias_mean>0.0000075</bias_mean>
-                <bias_stddev>0.0000008</bias_stddev>
+                <bias_mean>0.00005</bias_mean>
+                <bias_stddev>0.00001</bias_stddev>
+                <dynamic_bias_stddev>0.00002</dynamic_bias_stddev>
+                <dynamic_bias_correlation_time>100.0</dynamic_bias_correlation_time>
               </noise>
             </y>
             <z>
               <noise type="gaussian">
                 <mean>0.0</mean>
                 <stddev>0.0002</stddev>
-                <bias_mean>0.0000075</bias_mean>
-                <bias_stddev>0.0000008</bias_stddev>
+                <bias_mean>0.00005</bias_mean>
+                <bias_stddev>0.00001</bias_stddev>
+                <dynamic_bias_stddev>0.00002</dynamic_bias_stddev>
+                <dynamic_bias_correlation_time>100.0</dynamic_bias_correlation_time>
               </noise>
             </z>
           </angular_velocity>
@@ -145,28 +162,68 @@
               <noise type="gaussian">
                 <mean>0.0</mean>
                 <stddev>0.017</stddev>
-                <bias_mean>0.001</bias_mean>
-                <bias_stddev>0.0001</bias_stddev>
+                <bias_mean>0.005</bias_mean>
+                <bias_stddev>0.001</bias_stddev>
+                <dynamic_bias_stddev>0.002</dynamic_bias_stddev>
+                <dynamic_bias_correlation_time>300.0</dynamic_bias_correlation_time>
               </noise>
             </x>
             <y>
               <noise type="gaussian">
                 <mean>0.0</mean>
                 <stddev>0.017</stddev>
-                <bias_mean>0.001</bias_mean>
-                <bias_stddev>0.0001</bias_stddev>
+                <bias_mean>0.005</bias_mean>
+                <bias_stddev>0.001</bias_stddev>
+                <dynamic_bias_stddev>0.002</dynamic_bias_stddev>
+                <dynamic_bias_correlation_time>300.0</dynamic_bias_correlation_time>
               </noise>
             </y>
             <z>
               <noise type="gaussian">
                 <mean>0.0</mean>
                 <stddev>0.017</stddev>
-                <bias_mean>0.001</bias_mean>
-                <bias_stddev>0.0001</bias_stddev>
+                <bias_mean>0.005</bias_mean>
+                <bias_stddev>0.001</bias_stddev>
+                <dynamic_bias_stddev>0.002</dynamic_bias_stddev>
+                <dynamic_bias_correlation_time>300.0</dynamic_bias_correlation_time>
               </noise>
             </z>
           </linear_acceleration>
         </imu>
+      </sensor>
+    </gazebo>
+
+    <!-- Front RGB-D camera (640x360 @ 10 Hz, requires gz-sim-sensors-system with ogre2) -->
+    <gazebo reference="camera_link">
+      <sensor name="front_rgbd_camera" type="rgbd_camera">
+        <pose>0.014 0 0 0 0 0</pose>
+        <always_on>true</always_on>
+        <update_rate>10</update_rate>
+        <topic>/camera</topic>
+        <gz_frame_id>camera_link</gz_frame_id>
+        <camera>
+          <horizontal_fov>1.2217</horizontal_fov>
+          <image>
+            <width>640</width>
+            <height>360</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.15</near>
+            <far>10.0</far>
+          </clip>
+          <depth_camera>
+            <clip>
+              <near>0.20</near>
+              <far>6.0</far>
+            </clip>
+          </depth_camera>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.005</stddev>
+          </noise>
+        </camera>
       </sensor>
     </gazebo>
 
