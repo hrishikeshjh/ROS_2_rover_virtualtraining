@@ -55,12 +55,15 @@ class PersonDetectorNode(Node):
             self.latest_depth = np.frombuffer(msg.data, dtype=np.float32).reshape((msg.height, msg.width))
 
     def _detect_jackets(self, rgb: np.ndarray) -> List[Tuple[int, int, int, int]]:
+        h_img, w_img = rgb.shape[:2]
         hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
-        # Cobalt blue jacket (pedestrian_living)
-        mask_blue = cv2.inRange(hsv, (95, 70, 50), (125, 255, 220))
-        # Terracotta/amber jacket (pedestrian_kitchen)
-        mask_warm = cv2.inRange(hsv, (4, 80, 60), (22, 255, 235))
+        # Cobalt blue jacket (pedestrian_living): H~100-115, high saturation
+        mask_blue = cv2.inRange(hsv, (96, 110, 60), (122, 255, 220))
+        # Terracotta jacket (pedestrian_kitchen): narrow reddish-orange hue excluding oak planks
+        mask_warm = cv2.inRange(hsv, (2, 130, 75), (13, 255, 220))
         mask = cv2.bitwise_or(mask_blue, mask_warm)
+        # Pedestrian torsos sit above the floor line in the horizontal camera view.
+        mask[int(h_img * 0.62):, :] = 0
         kernel = np.ones((5, 5), np.uint8)
         mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
         mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
@@ -71,8 +74,7 @@ class PersonDetectorNode(Node):
             if area < self.min_area:
                 continue
             x, y, w, h = cv2.boundingRect(cnt)
-            # Filter out wide flat furniture cushions; people torsos are vertical/square-ish.
-            if h < 18 or (w / max(1, h)) > 2.2:
+            if h < 22 or (w / max(1, h)) > 1.8:
                 continue
             boxes.append((x, y, w, h))
         return boxes
