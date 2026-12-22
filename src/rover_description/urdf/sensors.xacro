@@ -5,8 +5,8 @@
   <xacro:property name="lidar_x" value="0.04"/>
   <xacro:property name="lidar_y" value="0.0"/>
   <xacro:property name="lidar_z" value="0.13"/>
-  <xacro:property name="lidar_radius" value="0.035"/>
-  <xacro:property name="lidar_height" value="0.04"/>
+  <xacro:property name="lidar_radius" value="0.036"/>
+  <xacro:property name="lidar_height" value="0.040"/>
   <xacro:property name="lidar_mass" value="0.18"/>
 
   <joint name="lidar_joint" type="fixed">
@@ -16,25 +16,43 @@
   </joint>
 
   <link name="lidar_link">
-    <!-- Mounting riser connecting LiDAR housing flush to chassis top -->
+    <!-- Mounting collar connecting LiDAR housing flush to chassis upper deck -->
     <visual>
       <origin xyz="0 0 -0.03" rpy="0 0 0"/>
       <geometry>
-        <cylinder radius="0.025" length="0.02"/>
+        <cylinder radius="0.028" length="0.020"/>
       </geometry>
       <material name="rover_slate"/>
     </visual>
+    <!-- Lower housing skirt -->
     <visual>
-      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <origin xyz="0 0 -0.012" rpy="0 0 0"/>
       <geometry>
-        <cylinder radius="${lidar_radius}" length="${lidar_height}"/>
+        <cylinder radius="${lidar_radius}" length="0.016"/>
       </geometry>
       <material name="sensor_dark"/>
     </visual>
+    <!-- Optical window band -->
     <visual>
-      <origin xyz="${lidar_radius - 0.005} 0 0" rpy="0 0 0"/>
+      <origin xyz="0 0 0.002" rpy="0 0 0"/>
       <geometry>
-        <box size="0.012 0.012 0.015"/>
+        <cylinder radius="${lidar_radius * 0.94}" length="0.014"/>
+      </geometry>
+      <material name="sensor_glass"/>
+    </visual>
+    <!-- Upper cap plate -->
+    <visual>
+      <origin xyz="0 0 0.014" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="${lidar_radius}" length="0.012"/>
+      </geometry>
+      <material name="sensor_dark"/>
+    </visual>
+    <!-- Forward zero-angle reference indicator -->
+    <visual>
+      <origin xyz="${lidar_radius - 0.004} 0 0.002" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.010 0.010 0.012"/>
       </geometry>
       <material name="rover_accent"/>
     </visual>
@@ -57,20 +75,37 @@
   </joint>
 
   <link name="imu_link">
+    <!-- PCB carrier board -->
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <box size="0.03 0.03 0.01"/>
+        <box size="0.032 0.024 0.004"/>
       </geometry>
-      <material name="rover_accent"/>
+      <material name="pcb_green"/>
+    </visual>
+    <!-- MEMS QFN package -->
+    <visual>
+      <origin xyz="0 0 0.004" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.010 0.010 0.004"/>
+      </geometry>
+      <material name="sensor_dark"/>
+    </visual>
+    <!-- Gold header bar -->
+    <visual>
+      <origin xyz="-0.012 0 0.004" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.004 0.018 0.005"/>
+      </geometry>
+      <material name="brass_standoff"/>
     </visual>
     <collision>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <box size="0.03 0.03 0.01"/>
+        <box size="0.032 0.024 0.010"/>
       </geometry>
     </collision>
-    <xacro:inertial_box mass="0.02" x="0.03" y="0.03" z="0.01">
+    <xacro:inertial_box mass="0.02" x="0.032" y="0.024" z="0.010">
       <origin xyz="0 0 0" rpy="0 0 0"/>
     </xacro:inertial_box>
   </link>
