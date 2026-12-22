@@ -1,16 +1,12 @@
 <?xml version="1.0" ?>
 <!--
-  indoor_apartment.sdf — 12 m x 10 m 4-room indoor apartment for Gazebo Harmonic.
-  Layout (world frame, x in [-6, 6], y in [-5, 5], wall height 1.0 m, thickness 0.15 m):
-    - SW: Living Room  (rover spawns at (-4.2, -2.5, 0.01), yaw = 0.0)
-    - SE: Kitchen      (island + counter along east wall)
-    - NE: Study/Office (pillar landmark + desk)
-    - NW: Bedroom      (bed + bookshelf + crate)
-  Doorways (all 1.40 m wide >= 2x rover diameter):
-    - West  (SW <-> NW): y =  0.0, x in [-3.6, -2.2]
-    - East  (SE <-> NE): y =  0.0, x in [ 2.2,  3.6]
-    - South (SW <-> SE): x =  0.0, y in [-3.2, -1.8]
-    - North (NW <-> NE): x =  0.0, y in [ 1.8,  3.2]
+  indoor_apartment.sdf — Realistic 12 m x 10 m 4-room indoor apartment for Gazebo Harmonic.
+  Features:
+    - DART physics engine (1 kHz step), realistic gravity, contact stiffness & damping.
+    - Seamless procedural PBR textures (oak hardwood, ceramic tile, plaster, walnut, marble, rug, linen).
+    - Cutaway 1.25 m architectural walls with baseboards, top caps, door jambs & flush brass thresholds.
+    - Multi-part furniture matching exact SLAM/Nav2 footprints (all 4 doorways 1.40 m wide).
+    - Dynamic rigid-body props (static=false) with accurate mass & inertia tensors.
 -->
 <sdf version="1.9">
   <world name="indoor_apartment">
@@ -24,270 +20,3326 @@
     </plugin>
     <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
 
-    <physics name="1ms" type="ignored">
+    <physics name="1ms" type="dart">
       <max_step_size>0.001</max_step_size>
       <real_time_factor>1.0</real_time_factor>
       <real_time_update_rate>1000</real_time_update_rate>
+      <dart>
+        <solver>
+          <solver_type>dantzig</solver_type>
+        </solver>
+        <collision_detector>ode</collision_detector>
+      </dart>
     </physics>
 
     <gravity>0 0 -9.81</gravity>
+    <atmosphere type="adiabatic"/>
 
     <scene>
-      <ambient>0.45 0.45 0.48 1.0</ambient>
-      <background>0.75 0.80 0.86 1.0</background>
+      <ambient>0.38 0.39 0.42 1.0</ambient>
+      <background>0.76 0.82 0.88 1.0</background>
       <shadows>true</shadows>
     </scene>
 
+    <!-- Primary directional afternoon sunlight -->
     <light type="directional" name="sun">
       <cast_shadows>true</cast_shadows>
-      <pose>0 0 10 0 0 0</pose>
-      <diffuse>0.9 0.9 0.85 1</diffuse>
-      <specular>0.2 0.2 0.2 1</specular>
-      <direction>-0.3 0.2 -0.9</direction>
+      <pose>0 0 12 0 0 0</pose>
+      <diffuse>0.82 0.79 0.74 1</diffuse>
+      <specular>0.28 0.27 0.25 1</specular>
+      <direction>-0.32 0.22 -0.92</direction>
     </light>
 
-    <!-- Ground plane -->
+    <!-- Warm indoor ceiling point lights (one per room) -->
+    <light type="point" name="light_living">
+      <pose>-3.0 -2.5 2.7 0 0 0</pose>
+      <diffuse>0.55 0.50 0.42 1</diffuse>
+      <specular>0.18 0.16 0.14 1</specular>
+      <attenuation><range>10</range><constant>0.5</constant><linear>0.08</linear><quadratic>0.02</quadratic></attenuation>
+      <cast_shadows>false</cast_shadows>
+    </light>
+    <light type="point" name="light_kitchen">
+      <pose>3.0 -2.5 2.7 0 0 0</pose>
+      <diffuse>0.58 0.56 0.52 1</diffuse>
+      <specular>0.22 0.22 0.20 1</specular>
+      <attenuation><range>10</range><constant>0.5</constant><linear>0.08</linear><quadratic>0.02</quadratic></attenuation>
+      <cast_shadows>false</cast_shadows>
+    </light>
+    <light type="point" name="light_study">
+      <pose>3.0 2.5 2.7 0 0 0</pose>
+      <diffuse>0.52 0.52 0.50 1</diffuse>
+      <specular>0.18 0.18 0.18 1</specular>
+      <attenuation><range>10</range><constant>0.5</constant><linear>0.08</linear><quadratic>0.02</quadratic></attenuation>
+      <cast_shadows>false</cast_shadows>
+    </light>
+    <light type="point" name="light_bedroom">
+      <pose>-3.0 2.5 2.7 0 0 0</pose>
+      <diffuse>0.50 0.46 0.40 1</diffuse>
+      <specular>0.14 0.13 0.12 1</specular>
+      <attenuation><range>10</range><constant>0.5</constant><linear>0.08</linear><quadratic>0.02</quadratic></attenuation>
+      <cast_shadows>false</cast_shadows>
+    </light>
+
+    <!-- Single seamless collision ground plane + textured room floor zones -->
     <model name="ground_plane">
       <static>true</static>
       <link name="link">
         <collision name="collision">
-          <geometry>
-            <plane>
-              <normal>0 0 1</normal>
-              <size>24 20</size>
-            </plane>
-          </geometry>
+          <geometry><plane><normal>0 0 1</normal><size>28 24</size></plane></geometry>
           <surface>
-            <friction>
-              <ode>
-                <mu>1.0</mu>
-                <mu2>1.0</mu2>
-              </ode>
-            </friction>
+            <friction><ode><mu>0.95</mu><mu2>0.95</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
           </surface>
         </collision>
-        <visual name="visual">
-          <geometry>
-            <plane>
-              <normal>0 0 1</normal>
-              <size>24 20</size>
-            </plane>
-          </geometry>
+        <visual name="outer_apron">
+          <cast_shadows>false</cast_shadows>
+          <geometry><plane><normal>0 0 1</normal><size>28 24</size></plane></geometry>
           <material>
-            <ambient>0.82 0.80 0.76 1</ambient>
-            <diffuse>0.82 0.80 0.76 1</diffuse>
-            <specular>0.05 0.05 0.05 1</specular>
+            <ambient>0.646 0.654 0.637 1.00</ambient>
+            <diffuse>0.760 0.770 0.750 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="living_0">
+          <cast_shadows>false</cast_shadows>
+          <pose>-5.000 -3.750 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.140 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/hardwood_oak.png</albedo_map>
+              <roughness>0.48</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="living_1">
+          <cast_shadows>false</cast_shadows>
+          <pose>-5.000 -1.250 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.140 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/hardwood_oak.png</albedo_map>
+              <roughness>0.48</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="living_2">
+          <cast_shadows>false</cast_shadows>
+          <pose>-3.000 -3.750 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.140 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/hardwood_oak.png</albedo_map>
+              <roughness>0.48</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="living_3">
+          <cast_shadows>false</cast_shadows>
+          <pose>-3.000 -1.250 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.140 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/hardwood_oak.png</albedo_map>
+              <roughness>0.48</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="living_4">
+          <cast_shadows>false</cast_shadows>
+          <pose>-1.000 -3.750 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.140 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/hardwood_oak.png</albedo_map>
+              <roughness>0.48</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="living_5">
+          <cast_shadows>false</cast_shadows>
+          <pose>-1.000 -1.250 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.140 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/hardwood_oak.png</albedo_map>
+              <roughness>0.48</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="bedroom_6">
+          <cast_shadows>false</cast_shadows>
+          <pose>-5.000 1.250 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.140 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/hardwood_oak.png</albedo_map>
+              <roughness>0.48</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="bedroom_7">
+          <cast_shadows>false</cast_shadows>
+          <pose>-5.000 3.750 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.140 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/hardwood_oak.png</albedo_map>
+              <roughness>0.48</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="bedroom_8">
+          <cast_shadows>false</cast_shadows>
+          <pose>-3.000 1.250 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.140 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/hardwood_oak.png</albedo_map>
+              <roughness>0.48</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="bedroom_9">
+          <cast_shadows>false</cast_shadows>
+          <pose>-3.000 3.750 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.140 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/hardwood_oak.png</albedo_map>
+              <roughness>0.48</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="bedroom_10">
+          <cast_shadows>false</cast_shadows>
+          <pose>-1.000 1.250 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.140 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/hardwood_oak.png</albedo_map>
+              <roughness>0.48</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="bedroom_11">
+          <cast_shadows>false</cast_shadows>
+          <pose>-1.000 3.750 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.140 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/hardwood_oak.png</albedo_map>
+              <roughness>0.48</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="study_12">
+          <cast_shadows>false</cast_shadows>
+          <pose>1.000 1.250 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.140 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/hardwood_oak.png</albedo_map>
+              <roughness>0.48</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="study_13">
+          <cast_shadows>false</cast_shadows>
+          <pose>1.000 3.750 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.140 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/hardwood_oak.png</albedo_map>
+              <roughness>0.48</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="study_14">
+          <cast_shadows>false</cast_shadows>
+          <pose>3.000 1.250 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.140 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/hardwood_oak.png</albedo_map>
+              <roughness>0.48</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="study_15">
+          <cast_shadows>false</cast_shadows>
+          <pose>3.000 3.750 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.140 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/hardwood_oak.png</albedo_map>
+              <roughness>0.48</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="study_16">
+          <cast_shadows>false</cast_shadows>
+          <pose>5.000 1.250 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.140 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/hardwood_oak.png</albedo_map>
+              <roughness>0.48</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="study_17">
+          <cast_shadows>false</cast_shadows>
+          <pose>5.000 3.750 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.140 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/hardwood_oak.png</albedo_map>
+              <roughness>0.48</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="kitchen_18">
+          <cast_shadows>false</cast_shadows>
+          <pose>1.000 -3.750 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.220 0.220 0.220 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/kitchen_tile.png</albedo_map>
+              <roughness>0.35</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="kitchen_19">
+          <cast_shadows>false</cast_shadows>
+          <pose>1.000 -1.250 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.220 0.220 0.220 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/kitchen_tile.png</albedo_map>
+              <roughness>0.35</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="kitchen_20">
+          <cast_shadows>false</cast_shadows>
+          <pose>3.000 -3.750 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.220 0.220 0.220 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/kitchen_tile.png</albedo_map>
+              <roughness>0.35</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="kitchen_21">
+          <cast_shadows>false</cast_shadows>
+          <pose>3.000 -1.250 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.220 0.220 0.220 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/kitchen_tile.png</albedo_map>
+              <roughness>0.35</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="kitchen_22">
+          <cast_shadows>false</cast_shadows>
+          <pose>5.000 -3.750 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.220 0.220 0.220 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/kitchen_tile.png</albedo_map>
+              <roughness>0.35</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="kitchen_23">
+          <cast_shadows>false</cast_shadows>
+          <pose>5.000 -1.250 0.002 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>2.000 2.500</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.220 0.220 0.220 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/kitchen_tile.png</albedo_map>
+              <roughness>0.35</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="living_rug">
+          <cast_shadows>false</cast_shadows>
+          <pose>-2.90 -3.55 0.004 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>3.10 2.05</size></plane></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.020 0.020 0.020 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/woven_rug.png</albedo_map>
+              <roughness>0.98</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="thresh_west">
+          <cast_shadows>false</cast_shadows>
+          <pose>-2.900 0.000 0.004 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>1.400 0.170</size></plane></geometry>
+          <material>
+            <ambient>0.646 0.527 0.255 1.00</ambient>
+            <diffuse>0.760 0.620 0.300 1.00</diffuse>
+            <specular>0.600 0.500 0.300 1.00</specular>
+            <pbr><metal>
+              <roughness>0.28</roughness>
+              <metalness>0.82</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="thresh_east">
+          <cast_shadows>false</cast_shadows>
+          <pose>2.900 0.000 0.004 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>1.400 0.170</size></plane></geometry>
+          <material>
+            <ambient>0.646 0.527 0.255 1.00</ambient>
+            <diffuse>0.760 0.620 0.300 1.00</diffuse>
+            <specular>0.600 0.500 0.300 1.00</specular>
+            <pbr><metal>
+              <roughness>0.28</roughness>
+              <metalness>0.82</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="thresh_south">
+          <cast_shadows>false</cast_shadows>
+          <pose>0.000 -2.500 0.004 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>0.170 1.400</size></plane></geometry>
+          <material>
+            <ambient>0.646 0.527 0.255 1.00</ambient>
+            <diffuse>0.760 0.620 0.300 1.00</diffuse>
+            <specular>0.600 0.500 0.300 1.00</specular>
+            <pbr><metal>
+              <roughness>0.28</roughness>
+              <metalness>0.82</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="thresh_north">
+          <cast_shadows>false</cast_shadows>
+          <pose>0.000 2.500 0.004 0 0 0</pose>
+          <geometry><plane><normal>0 0 1</normal><size>0.170 1.400</size></plane></geometry>
+          <material>
+            <ambient>0.646 0.527 0.255 1.00</ambient>
+            <diffuse>0.760 0.620 0.300 1.00</diffuse>
+            <specular>0.600 0.500 0.300 1.00</specular>
+            <pbr><metal>
+              <roughness>0.28</roughness>
+              <metalness>0.82</metalness>
+            </metal></pbr>
           </material>
         </visual>
       </link>
     </model>
 
-    <!-- Perimeter and interior walls -->
+    <!-- Perimeter and interior architectural walls -->
     <model name="apartment_walls">
       <static>true</static>
-
-      <!-- Outer perimeter walls -->
       <link name="wall_north">
-        <pose>0.0 5.0 0.5 0 0 0</pose>
-        <collision name="collision"><geometry><box><size>12.15 0.15 1.0</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>12.15 0.15 1.0</size></box></geometry>
-          <material><ambient>0.92 0.91 0.88 1</ambient><diffuse>0.92 0.91 0.88 1</diffuse></material>
+        <pose>0.000 5.000 0.625 0 0 0</pose>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>12.1500 0.1500 1.2500</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.85</mu><mu2>0.85</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="plaster">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>12.1500 0.1500 1.2500</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.040 0.040 0.040 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/plaster_wall.png</albedo_map>
+              <roughness>0.92</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="top_cap">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.6370 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>12.1600 0.1600 0.0240</size></box></geometry>
+          <material>
+            <ambient>0.204 0.196 0.187 1.00</ambient>
+            <diffuse>0.240 0.230 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.65</roughness>
+              <metalness>0.05</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="baseboard">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 -0.5800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>12.1500 0.1660 0.0900</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
         </visual>
       </link>
-
       <link name="wall_south">
-        <pose>0.0 -5.0 0.5 0 0 0</pose>
-        <collision name="collision"><geometry><box><size>12.15 0.15 1.0</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>12.15 0.15 1.0</size></box></geometry>
-          <material><ambient>0.92 0.91 0.88 1</ambient><diffuse>0.92 0.91 0.88 1</diffuse></material>
+        <pose>0.000 -5.000 0.625 0 0 0</pose>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>12.1500 0.1500 1.2500</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.85</mu><mu2>0.85</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="plaster">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>12.1500 0.1500 1.2500</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.040 0.040 0.040 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/plaster_wall.png</albedo_map>
+              <roughness>0.92</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="top_cap">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.6370 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>12.1600 0.1600 0.0240</size></box></geometry>
+          <material>
+            <ambient>0.204 0.196 0.187 1.00</ambient>
+            <diffuse>0.240 0.230 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.65</roughness>
+              <metalness>0.05</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="baseboard">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 -0.5800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>12.1500 0.1660 0.0900</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
         </visual>
       </link>
-
       <link name="wall_east">
-        <pose>6.0 0.0 0.5 0 0 0</pose>
-        <collision name="collision"><geometry><box><size>0.15 10.15 1.0</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>0.15 10.15 1.0</size></box></geometry>
-          <material><ambient>0.92 0.91 0.88 1</ambient><diffuse>0.92 0.91 0.88 1</diffuse></material>
+        <pose>6.000 0.000 0.625 0 0 0</pose>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1500 10.1500 1.2500</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.85</mu><mu2>0.85</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="plaster">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1500 10.1500 1.2500</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.040 0.040 0.040 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/plaster_wall.png</albedo_map>
+              <roughness>0.92</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="top_cap">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.6370 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1600 10.1600 0.0240</size></box></geometry>
+          <material>
+            <ambient>0.204 0.196 0.187 1.00</ambient>
+            <diffuse>0.240 0.230 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.65</roughness>
+              <metalness>0.05</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="baseboard">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 -0.5800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1660 10.1500 0.0900</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
         </visual>
       </link>
-
       <link name="wall_west">
-        <pose>-6.0 0.0 0.5 0 0 0</pose>
-        <collision name="collision"><geometry><box><size>0.15 10.15 1.0</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>0.15 10.15 1.0</size></box></geometry>
-          <material><ambient>0.92 0.91 0.88 1</ambient><diffuse>0.92 0.91 0.88 1</diffuse></material>
+        <pose>-6.000 0.000 0.625 0 0 0</pose>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1500 10.1500 1.2500</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.85</mu><mu2>0.85</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="plaster">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1500 10.1500 1.2500</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.040 0.040 0.040 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/plaster_wall.png</albedo_map>
+              <roughness>0.92</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="top_cap">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.6370 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1600 10.1600 0.0240</size></box></geometry>
+          <material>
+            <ambient>0.204 0.196 0.187 1.00</ambient>
+            <diffuse>0.240 0.230 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.65</roughness>
+              <metalness>0.05</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="baseboard">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 -0.5800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1660 10.1500 0.0900</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
         </visual>
       </link>
-
-      <!-- Horizontal divider (y = 0.0) leaving 1.40 m doors at x in [-3.6, -2.2] and [2.2, 3.6] -->
       <link name="wall_mid_h_west">
-        <pose>-4.8 0.0 0.5 0 0 0</pose>
-        <collision name="collision"><geometry><box><size>2.4 0.15 1.0</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>2.4 0.15 1.0</size></box></geometry>
-          <material><ambient>0.85 0.84 0.80 1</ambient><diffuse>0.85 0.84 0.80 1</diffuse></material>
+        <pose>-4.800 0.000 0.625 0 0 0</pose>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>2.4000 0.1500 1.2500</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.85</mu><mu2>0.85</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="plaster">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>2.4000 0.1500 1.2500</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.040 0.040 0.040 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/plaster_wall.png</albedo_map>
+              <roughness>0.92</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="top_cap">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.6370 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>2.4100 0.1600 0.0240</size></box></geometry>
+          <material>
+            <ambient>0.204 0.196 0.187 1.00</ambient>
+            <diffuse>0.240 0.230 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.65</roughness>
+              <metalness>0.05</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="baseboard">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 -0.5800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>2.4000 0.1660 0.0900</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="jamb_pos">
+          <cast_shadows>true</cast_shadows>
+          <pose>1.1880 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0320 0.1760 1.2600</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
         </visual>
       </link>
-
       <link name="wall_mid_h_center">
-        <pose>0.0 0.0 0.5 0 0 0</pose>
-        <collision name="collision"><geometry><box><size>4.4 0.15 1.0</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>4.4 0.15 1.0</size></box></geometry>
-          <material><ambient>0.85 0.84 0.80 1</ambient><diffuse>0.85 0.84 0.80 1</diffuse></material>
+        <pose>0.000 0.000 0.625 0 0 0</pose>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>4.4000 0.1500 1.2500</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.85</mu><mu2>0.85</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="plaster">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>4.4000 0.1500 1.2500</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.040 0.040 0.040 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/plaster_wall.png</albedo_map>
+              <roughness>0.92</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="top_cap">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.6370 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>4.4100 0.1600 0.0240</size></box></geometry>
+          <material>
+            <ambient>0.204 0.196 0.187 1.00</ambient>
+            <diffuse>0.240 0.230 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.65</roughness>
+              <metalness>0.05</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="baseboard">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 -0.5800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>4.4000 0.1660 0.0900</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="jamb_neg">
+          <cast_shadows>true</cast_shadows>
+          <pose>-2.1880 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0320 0.1760 1.2600</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="jamb_pos">
+          <cast_shadows>true</cast_shadows>
+          <pose>2.1880 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0320 0.1760 1.2600</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
         </visual>
       </link>
-
       <link name="wall_mid_h_east">
-        <pose>4.8 0.0 0.5 0 0 0</pose>
-        <collision name="collision"><geometry><box><size>2.4 0.15 1.0</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>2.4 0.15 1.0</size></box></geometry>
-          <material><ambient>0.85 0.84 0.80 1</ambient><diffuse>0.85 0.84 0.80 1</diffuse></material>
+        <pose>4.800 0.000 0.625 0 0 0</pose>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>2.4000 0.1500 1.2500</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.85</mu><mu2>0.85</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="plaster">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>2.4000 0.1500 1.2500</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.040 0.040 0.040 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/plaster_wall.png</albedo_map>
+              <roughness>0.92</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="top_cap">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.6370 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>2.4100 0.1600 0.0240</size></box></geometry>
+          <material>
+            <ambient>0.204 0.196 0.187 1.00</ambient>
+            <diffuse>0.240 0.230 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.65</roughness>
+              <metalness>0.05</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="baseboard">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 -0.5800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>2.4000 0.1660 0.0900</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="jamb_neg">
+          <cast_shadows>true</cast_shadows>
+          <pose>-1.1880 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0320 0.1760 1.2600</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
         </visual>
       </link>
-
-      <!-- Vertical divider (x = 0.0) leaving 1.40 m doors at y in [-3.2, -1.8] and [1.8, 3.2] -->
       <link name="wall_mid_v_south">
-        <pose>0.0 -4.1 0.5 0 0 0</pose>
-        <collision name="collision"><geometry><box><size>0.15 1.8 1.0</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>0.15 1.8 1.0</size></box></geometry>
-          <material><ambient>0.85 0.84 0.80 1</ambient><diffuse>0.85 0.84 0.80 1</diffuse></material>
+        <pose>0.000 -4.100 0.625 0 0 0</pose>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1500 1.8000 1.2500</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.85</mu><mu2>0.85</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="plaster">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1500 1.8000 1.2500</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.040 0.040 0.040 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/plaster_wall.png</albedo_map>
+              <roughness>0.92</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="top_cap">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.6370 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1600 1.8100 0.0240</size></box></geometry>
+          <material>
+            <ambient>0.204 0.196 0.187 1.00</ambient>
+            <diffuse>0.240 0.230 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.65</roughness>
+              <metalness>0.05</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="baseboard">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 -0.5800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1660 1.8000 0.0900</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="jamb_pos">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.8880 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1760 0.0320 1.2600</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
         </visual>
       </link>
-
       <link name="wall_mid_v_center">
-        <pose>0.0 0.0 0.5 0 0 0</pose>
-        <collision name="collision"><geometry><box><size>0.15 3.6 1.0</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>0.15 3.6 1.0</size></box></geometry>
-          <material><ambient>0.85 0.84 0.80 1</ambient><diffuse>0.85 0.84 0.80 1</diffuse></material>
+        <pose>0.000 0.000 0.625 0 0 0</pose>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1500 3.6000 1.2500</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.85</mu><mu2>0.85</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="plaster">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1500 3.6000 1.2500</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.040 0.040 0.040 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/plaster_wall.png</albedo_map>
+              <roughness>0.92</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="top_cap">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.6370 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1600 3.6100 0.0240</size></box></geometry>
+          <material>
+            <ambient>0.204 0.196 0.187 1.00</ambient>
+            <diffuse>0.240 0.230 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.65</roughness>
+              <metalness>0.05</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="baseboard">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 -0.5800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1660 3.6000 0.0900</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="jamb_neg">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 -1.7880 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1760 0.0320 1.2600</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="jamb_pos">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 1.7880 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1760 0.0320 1.2600</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
         </visual>
       </link>
-
       <link name="wall_mid_v_north">
-        <pose>0.0 4.1 0.5 0 0 0</pose>
-        <collision name="collision"><geometry><box><size>0.15 1.8 1.0</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>0.15 1.8 1.0</size></box></geometry>
-          <material><ambient>0.85 0.84 0.80 1</ambient><diffuse>0.85 0.84 0.80 1</diffuse></material>
+        <pose>0.000 4.100 0.625 0 0 0</pose>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1500 1.8000 1.2500</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.85</mu><mu2>0.85</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="plaster">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1500 1.8000 1.2500</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.040 0.040 0.040 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/plaster_wall.png</albedo_map>
+              <roughness>0.92</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="top_cap">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.6370 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1600 1.8100 0.0240</size></box></geometry>
+          <material>
+            <ambient>0.204 0.196 0.187 1.00</ambient>
+            <diffuse>0.240 0.230 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.65</roughness>
+              <metalness>0.05</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="baseboard">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 -0.5800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1660 1.8000 0.0900</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="jamb_neg">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 -0.8880 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1760 0.0320 1.2600</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+      <link name="wall_decor">
+        <visual name="art_living_frame">
+          <cast_shadows>true</cast_shadows>
+          <pose>-3.5000 -4.9150 0.7800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.9500 0.0200 0.5600</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="art_living_canvas">
+          <cast_shadows>true</cast_shadows>
+          <pose>-3.5000 -4.9020 0.7800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.8500 0.0100 0.4600</size></box></geometry>
+          <material>
+            <ambient>0.612 0.697 0.782 1.00</ambient>
+            <diffuse>0.720 0.820 0.920 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/woven_rug.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="art_study_frame">
+          <cast_shadows>true</cast_shadows>
+          <pose>2.8000 4.9150 0.7800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.8800 0.0200 0.5200</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="art_study_canvas">
+          <cast_shadows>true</cast_shadows>
+          <pose>2.8000 4.9020 0.7800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.7800 0.0100 0.4200</size></box></geometry>
+          <material>
+            <ambient>0.204 0.340 0.408 1.00</ambient>
+            <diffuse>0.240 0.400 0.480 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.85</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="art_bed_frame">
+          <cast_shadows>true</cast_shadows>
+          <pose>-5.9150 3.6000 0.8200 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0200 0.9000 0.4800</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="art_bed_canvas">
+          <cast_shadows>true</cast_shadows>
+          <pose>-5.9020 3.6000 0.8200 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0100 0.8000 0.3800</size></box></geometry>
+          <material>
+            <ambient>0.357 0.476 0.391 1.00</ambient>
+            <diffuse>0.420 0.560 0.460 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
         </visual>
       </link>
     </model>
 
-    <!-- SW Living Room furniture -->
+    <!-- SW Living Room: multi-part coffee table with shelf, books & ceramic mug -->
     <model name="coffee_table">
       <static>true</static>
       <pose>-2.5 -3.6 0.225 0 0 0</pose>
       <link name="link">
-        <collision name="collision"><geometry><box><size>1.2 0.7 0.45</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>1.2 0.7 0.45</size></box></geometry>
-          <material><ambient>0.55 0.36 0.22 1</ambient><diffuse>0.55 0.36 0.22 1</diffuse></material>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>1.2000 0.7000 0.4500</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.85</mu><mu2>0.85</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <!-- Tapered legs -->
+        <visual name="leg_fl">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.5000 0.2700 -0.0250 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0600 0.0600 0.4000</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="leg_fr">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.5000 -0.2700 -0.0250 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0600 0.0600 0.4000</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="leg_bl">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.5000 0.2700 -0.0250 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0600 0.0600 0.4000</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="leg_br">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.5000 -0.2700 -0.0250 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0600 0.0600 0.4000</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <!-- Lower shelf (aligned near LiDAR plane) -->
+        <visual name="shelf">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 -0.0600 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>1.0600 0.5800 0.0300</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <!-- Main tabletop -->
+        <visual name="tabletop">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.2000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>1.2000 0.7000 0.0500</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <!-- Stacked hardcover books & ceramic mug -->
+        <visual name="book_a">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.2500 0.0800 0.2450 0.0000 0.0000 0.2000</pose>
+          <geometry><box><size>0.2800 0.2000 0.0400</size></box></geometry>
+          <material>
+            <ambient>0.170 0.306 0.476 1.00</ambient>
+            <diffuse>0.200 0.360 0.560 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_b">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.2400 0.0800 0.2800 0.0000 0.0000 -0.1200</pose>
+          <geometry><box><size>0.2400 0.1700 0.0300</size></box></geometry>
+          <material>
+            <ambient>0.722 0.697 0.637 1.00</ambient>
+            <diffuse>0.850 0.820 0.750 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.78</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="mug">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.2800 -0.1000 0.2700 0.0000 0.0000 0.0000</pose>
+          <geometry><cylinder><radius>0.0420</radius><length>0.0900</length></cylinder></geometry>
+          <material>
+            <ambient>0.782 0.756 0.697 1.00</ambient>
+            <diffuse>0.920 0.890 0.820 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/linen_fabric.png</albedo_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
         </visual>
       </link>
     </model>
 
+    <!-- SW Living Room: multi-part linen sofa with cushions & accent pillows -->
     <model name="sofa">
       <static>true</static>
       <pose>-5.3 -1.0 0.325 0 0 0</pose>
       <link name="link">
-        <collision name="collision"><geometry><box><size>0.7 1.4 0.65</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>0.7 1.4 0.65</size></box></geometry>
-          <material><ambient>0.28 0.38 0.50 1</ambient><diffuse>0.28 0.38 0.50 1</diffuse></material>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.7000 1.4000 0.6500</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.85</mu><mu2>0.85</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <!-- Four walnut feet -->
+        <visual name="foot_fl">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.2600 0.6000 -0.2950 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0700 0.0700 0.0600</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="foot_fr">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.2600 -0.6000 -0.2950 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0700 0.0700 0.0600</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="foot_bl">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.2600 0.6000 -0.2950 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0700 0.0700 0.0600</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="foot_br">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.2600 -0.6000 -0.2950 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0700 0.0700 0.0600</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <!-- Base frame, backrest, armrests -->
+        <visual name="base">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 -0.1450 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.6800 1.3800 0.2400</size></box></geometry>
+          <material>
+            <ambient>0.187 0.264 0.374 1.00</ambient>
+            <diffuse>0.220 0.310 0.440 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/linen_fabric.png</albedo_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="backrest">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.2400 0.0000 0.1400 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.2000 1.3800 0.3600</size></box></geometry>
+          <material>
+            <ambient>0.187 0.264 0.374 1.00</ambient>
+            <diffuse>0.220 0.310 0.440 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/linen_fabric.png</albedo_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="arm_n">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.6100 0.0600 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.6800 0.1600 0.2800</size></box></geometry>
+          <material>
+            <ambient>0.187 0.264 0.374 1.00</ambient>
+            <diffuse>0.220 0.310 0.440 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/linen_fabric.png</albedo_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="arm_s">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 -0.6100 0.0600 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.6800 0.1600 0.2800</size></box></geometry>
+          <material>
+            <ambient>0.187 0.264 0.374 1.00</ambient>
+            <diffuse>0.220 0.310 0.440 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/linen_fabric.png</albedo_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <!-- Seat cushions -->
+        <visual name="seat_1">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0800 0.3400 0.0200 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.5000 0.3400 0.1100</size></box></geometry>
+          <material>
+            <ambient>0.187 0.264 0.374 1.00</ambient>
+            <diffuse>0.220 0.310 0.440 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/linen_fabric.png</albedo_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="seat_2">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0800 0.0000 0.0200 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.5000 0.3300 0.1100</size></box></geometry>
+          <material>
+            <ambient>0.187 0.264 0.374 1.00</ambient>
+            <diffuse>0.220 0.310 0.440 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/linen_fabric.png</albedo_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="seat_3">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0800 -0.3400 0.0200 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.5000 0.3400 0.1100</size></box></geometry>
+          <material>
+            <ambient>0.187 0.264 0.374 1.00</ambient>
+            <diffuse>0.220 0.310 0.440 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/linen_fabric.png</albedo_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <!-- Throw pillows -->
+        <visual name="pillow_1">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.0800 0.4000 0.1900 0.1500 0.2800 -0.2500</pose>
+          <geometry><box><size>0.1200 0.2600 0.2400</size></box></geometry>
+          <material>
+            <ambient>0.722 0.578 0.272 1.00</ambient>
+            <diffuse>0.850 0.680 0.320 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/linen_fabric.png</albedo_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="pillow_2">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.0800 -0.4000 0.1900 -0.1500 0.2800 0.2500</pose>
+          <geometry><box><size>0.1200 0.2600 0.2400</size></box></geometry>
+          <material>
+            <ambient>0.782 0.756 0.697 1.00</ambient>
+            <diffuse>0.920 0.890 0.820 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/linen_fabric.png</albedo_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
         </visual>
       </link>
     </model>
 
-    <!-- SE Kitchen furniture -->
+    <!-- SE Kitchen: slate cabinet island with veined marble countertop & fruit bowl -->
     <model name="kitchen_island">
       <static>true</static>
       <pose>2.9 -2.5 0.425 0 0 0</pose>
       <link name="link">
-        <collision name="collision"><geometry><box><size>1.0 1.2 0.85</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>1.0 1.2 0.85</size></box></geometry>
-          <material><ambient>0.36 0.42 0.44 1</ambient><diffuse>0.36 0.42 0.44 1</diffuse></material>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>1.0000 1.2000 0.8500</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.85</mu><mu2>0.85</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="toe_kick">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 -0.3800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.8600 1.0600 0.0900</size></box></geometry>
+          <material>
+            <ambient>0.085 0.093 0.111 1.00</ambient>
+            <diffuse>0.100 0.110 0.130 1.00</diffuse>
+            <specular>0.250 0.250 0.280 1.00</specular>
+            <pbr><metal>
+              <roughness>0.38</roughness>
+              <metalness>0.2</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="cabinet_body">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.0150 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.9400 1.1200 0.7200</size></box></geometry>
+          <material>
+            <ambient>0.230 0.281 0.306 1.00</ambient>
+            <diffuse>0.270 0.330 0.360 1.00</diffuse>
+            <specular>0.180 0.180 0.200 1.00</specular>
+            <pbr><metal>
+              <roughness>0.45</roughness>
+              <metalness>0.08</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <!-- Cabinet drawer handles -->
+        <visual name="handle_1">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.4800 0.2500 0.2200 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0200 0.2200 0.0180</size></box></geometry>
+          <material>
+            <ambient>0.646 0.527 0.255 1.00</ambient>
+            <diffuse>0.760 0.620 0.300 1.00</diffuse>
+            <specular>0.600 0.500 0.300 1.00</specular>
+            <pbr><metal>
+              <roughness>0.28</roughness>
+              <metalness>0.82</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="handle_2">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.4800 -0.2500 0.2200 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0200 0.2200 0.0180</size></box></geometry>
+          <material>
+            <ambient>0.646 0.527 0.255 1.00</ambient>
+            <diffuse>0.760 0.620 0.300 1.00</diffuse>
+            <specular>0.600 0.500 0.300 1.00</specular>
+            <pbr><metal>
+              <roughness>0.28</roughness>
+              <metalness>0.82</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="handle_3">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.4800 0.2500 0.2200 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0200 0.2200 0.0180</size></box></geometry>
+          <material>
+            <ambient>0.646 0.527 0.255 1.00</ambient>
+            <diffuse>0.760 0.620 0.300 1.00</diffuse>
+            <specular>0.600 0.500 0.300 1.00</specular>
+            <pbr><metal>
+              <roughness>0.28</roughness>
+              <metalness>0.82</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="handle_4">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.4800 -0.2500 0.2200 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0200 0.2200 0.0180</size></box></geometry>
+          <material>
+            <ambient>0.646 0.527 0.255 1.00</ambient>
+            <diffuse>0.760 0.620 0.300 1.00</diffuse>
+            <specular>0.600 0.500 0.300 1.00</specular>
+            <pbr><metal>
+              <roughness>0.28</roughness>
+              <metalness>0.82</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <!-- Overhanging marble countertop -->
+        <visual name="countertop">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.4000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>1.0000 1.2000 0.0500</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.350 0.350 0.380 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/marble_counter.png</albedo_map>
+              <roughness>0.22</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <!-- Ceramic fruit bowl + fruit -->
+        <visual name="bowl">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.1200 0.4550 0.0000 0.0000 0.0000</pose>
+          <geometry><cylinder><radius>0.1400</radius><length>0.0600</length></cylinder></geometry>
+          <material>
+            <ambient>0.782 0.756 0.697 1.00</ambient>
+            <diffuse>0.920 0.890 0.820 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/linen_fabric.png</albedo_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="apple_1">
+          <pose>-0.0400 0.1000 0.4950 0.0000 0.0000 0.0000</pose>
+          <geometry><sphere><radius>0.0420</radius></sphere></geometry>
+          <material>
+            <ambient>0.578 0.187 0.170 1.00</ambient>
+            <diffuse>0.680 0.220 0.200 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="apple_2">
+          <pose>0.0500 0.1400 0.4920 0.0000 0.0000 0.0000</pose>
+          <geometry><sphere><radius>0.0400</radius></sphere></geometry>
+          <material>
+            <ambient>0.221 0.408 0.289 1.00</ambient>
+            <diffuse>0.260 0.480 0.340 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="orange_1">
+          <pose>0.0100 0.0800 0.5050 0.0000 0.0000 0.0000</pose>
+          <geometry><sphere><radius>0.0440</radius></sphere></geometry>
+          <material>
+            <ambient>0.722 0.578 0.272 1.00</ambient>
+            <diffuse>0.850 0.680 0.320 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/linen_fabric.png</albedo_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
         </visual>
       </link>
     </model>
 
+    <!-- SE Kitchen: wall counter with stainless sink, faucet & coffee maker -->
     <model name="kitchen_counter">
       <static>true</static>
       <pose>5.5 -3.6 0.425 0 0 0</pose>
       <link name="link">
-        <collision name="collision"><geometry><box><size>0.6 1.8 0.85</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>0.6 1.8 0.85</size></box></geometry>
-          <material><ambient>0.46 0.46 0.48 1</ambient><diffuse>0.46 0.46 0.48 1</diffuse></material>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.6000 1.8000 0.8500</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.85</mu><mu2>0.85</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="toe_kick">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0300 0.0000 -0.3800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.5200 1.7600 0.0900</size></box></geometry>
+          <material>
+            <ambient>0.085 0.093 0.111 1.00</ambient>
+            <diffuse>0.100 0.110 0.130 1.00</diffuse>
+            <specular>0.250 0.250 0.280 1.00</specular>
+            <pbr><metal>
+              <roughness>0.38</roughness>
+              <metalness>0.2</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="cabinet">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.0150 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.5800 1.7800 0.7200</size></box></geometry>
+          <material>
+            <ambient>0.230 0.281 0.306 1.00</ambient>
+            <diffuse>0.270 0.330 0.360 1.00</diffuse>
+            <specular>0.180 0.180 0.200 1.00</specular>
+            <pbr><metal>
+              <roughness>0.45</roughness>
+              <metalness>0.08</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="countertop">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.4000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.6000 1.8000 0.0500</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.350 0.350 0.380 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/marble_counter.png</albedo_map>
+              <roughness>0.22</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="backsplash">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.2800 0.0000 0.4950 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0400 1.8000 0.1400</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.350 0.350 0.380 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/marble_counter.png</albedo_map>
+              <roughness>0.22</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <!-- Sink basin & brushed steel faucet -->
+        <visual name="sink">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.0200 -0.2500 0.4280 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.4000 0.5200 0.0100</size></box></geometry>
+          <material>
+            <ambient>0.612 0.637 0.663 1.00</ambient>
+            <diffuse>0.720 0.750 0.780 1.00</diffuse>
+            <specular>0.600 0.600 0.650 1.00</specular>
+            <pbr><metal>
+              <roughness>0.25</roughness>
+              <metalness>0.85</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="faucet_post">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.1800 -0.2500 0.5200 0.0000 0.0000 0.0000</pose>
+          <geometry><cylinder><radius>0.0180</radius><length>0.2200</length></cylinder></geometry>
+          <material>
+            <ambient>0.612 0.637 0.663 1.00</ambient>
+            <diffuse>0.720 0.750 0.780 1.00</diffuse>
+            <specular>0.600 0.600 0.650 1.00</specular>
+            <pbr><metal>
+              <roughness>0.25</roughness>
+              <metalness>0.85</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="faucet_arm">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.1000 -0.2500 0.6200 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.1800 0.0240 0.0240</size></box></geometry>
+          <material>
+            <ambient>0.612 0.637 0.663 1.00</ambient>
+            <diffuse>0.720 0.750 0.780 1.00</diffuse>
+            <specular>0.600 0.600 0.650 1.00</specular>
+            <pbr><metal>
+              <roughness>0.25</roughness>
+              <metalness>0.85</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <!-- Espresso machine -->
+        <visual name="coffee_maker">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0600 0.4800 0.5600 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.2800 0.2600 0.2800</size></box></geometry>
+          <material>
+            <ambient>0.085 0.093 0.111 1.00</ambient>
+            <diffuse>0.100 0.110 0.130 1.00</diffuse>
+            <specular>0.250 0.250 0.280 1.00</specular>
+            <pbr><metal>
+              <roughness>0.38</roughness>
+              <metalness>0.2</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="coffee_trim">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.0850 0.4800 0.6000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0150 0.1800 0.1200</size></box></geometry>
+          <material>
+            <ambient>0.612 0.637 0.663 1.00</ambient>
+            <diffuse>0.720 0.750 0.780 1.00</diffuse>
+            <specular>0.600 0.600 0.650 1.00</specular>
+            <pbr><metal>
+              <roughness>0.25</roughness>
+              <metalness>0.85</metalness>
+            </metal></pbr>
+          </material>
         </visual>
       </link>
     </model>
 
-    <!-- NE Study / Office furniture -->
+    <!-- NE Study: walnut office desk with drawer pedestals, widescreen monitor & lamp -->
     <model name="office_desk">
       <static>true</static>
       <pose>4.8 3.8 0.375 0 0 0</pose>
       <link name="link">
-        <collision name="collision"><geometry><box><size>1.5 0.7 0.75</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>1.5 0.7 0.75</size></box></geometry>
-          <material><ambient>0.58 0.42 0.28 1</ambient><diffuse>0.58 0.42 0.28 1</diffuse></material>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>1.5000 0.7000 0.7500</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.85</mu><mu2>0.85</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="pedestal_l">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.5400 0.0000 -0.0250 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.3600 0.6400 0.7000</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="pedestal_r">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.5400 0.0000 -0.0250 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.3600 0.6400 0.7000</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="back_panel">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.2600 0.0600 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.7600 0.0400 0.5200</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="desktop">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.3500 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>1.5000 0.7000 0.0500</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <!-- Widescreen monitor + keyboard + desk lamp -->
+        <visual name="mon_base">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.1400 0.3850 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.2200 0.1600 0.0200</size></box></geometry>
+          <material>
+            <ambient>0.612 0.637 0.663 1.00</ambient>
+            <diffuse>0.720 0.750 0.780 1.00</diffuse>
+            <specular>0.600 0.600 0.650 1.00</specular>
+            <pbr><metal>
+              <roughness>0.25</roughness>
+              <metalness>0.85</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="mon_stand">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.1800 0.4800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.2000</size></box></geometry>
+          <material>
+            <ambient>0.612 0.637 0.663 1.00</ambient>
+            <diffuse>0.720 0.750 0.780 1.00</diffuse>
+            <specular>0.600 0.600 0.650 1.00</specular>
+            <pbr><metal>
+              <roughness>0.25</roughness>
+              <metalness>0.85</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="mon_frame">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.1400 0.6200 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.6400 0.0300 0.3600</size></box></geometry>
+          <material>
+            <ambient>0.085 0.093 0.111 1.00</ambient>
+            <diffuse>0.100 0.110 0.130 1.00</diffuse>
+            <specular>0.250 0.250 0.280 1.00</specular>
+            <pbr><metal>
+              <roughness>0.38</roughness>
+              <metalness>0.2</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="mon_screen">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.1230 0.6200 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.6000 0.0080 0.3200</size></box></geometry>
+          <material>
+            <ambient>0.051 0.085 0.136 1.00</ambient>
+            <diffuse>0.060 0.100 0.160 1.00</diffuse>
+            <specular>0.500 0.500 0.600 1.00</specular>
+            <emissive>0.04 0.09 0.16 1</emissive>
+            <pbr><metal>
+              <roughness>0.12</roughness>
+              <metalness>0.15</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="keyboard">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 -0.1000 0.3830 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.4200 0.1400 0.0150</size></box></geometry>
+          <material>
+            <ambient>0.085 0.093 0.111 1.00</ambient>
+            <diffuse>0.100 0.110 0.130 1.00</diffuse>
+            <specular>0.250 0.250 0.280 1.00</specular>
+            <pbr><metal>
+              <roughness>0.38</roughness>
+              <metalness>0.2</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="lamp_base">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.5200 0.0800 0.3850 0.0000 0.0000 0.0000</pose>
+          <geometry><cylinder><radius>0.0800</radius><length>0.0200</length></cylinder></geometry>
+          <material>
+            <ambient>0.085 0.093 0.111 1.00</ambient>
+            <diffuse>0.100 0.110 0.130 1.00</diffuse>
+            <specular>0.250 0.250 0.280 1.00</specular>
+            <pbr><metal>
+              <roughness>0.38</roughness>
+              <metalness>0.2</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="lamp_stem">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.5200 0.0800 0.5400 0.0000 0.0000 0.0000</pose>
+          <geometry><cylinder><radius>0.0120</radius><length>0.3000</length></cylinder></geometry>
+          <material>
+            <ambient>0.646 0.527 0.255 1.00</ambient>
+            <diffuse>0.760 0.620 0.300 1.00</diffuse>
+            <specular>0.600 0.500 0.300 1.00</specular>
+            <pbr><metal>
+              <roughness>0.28</roughness>
+              <metalness>0.82</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="lamp_shade">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.5200 0.0800 0.6800 0.0000 0.0000 0.0000</pose>
+          <geometry><cylinder><radius>0.0950</radius><length>0.1400</length></cylinder></geometry>
+          <material>
+            <ambient>0.833 0.782 0.629 1.00</ambient>
+            <diffuse>0.980 0.920 0.740 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <emissive>0.55 0.48 0.32 1</emissive>
+            <pbr><metal>
+              <roughness>0.5</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
         </visual>
       </link>
     </model>
 
+    <!-- NE Study: architectural pillar with plinth base and crown cap -->
     <model name="study_pillar">
       <static>true</static>
-      <pose>2.0 2.5 0.5 0 0 0</pose>
+      <pose>2.0 2.5 0.625 0 0 0</pose>
       <link name="link">
-        <collision name="collision"><geometry><box><size>0.45 0.45 1.0</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>0.45 0.45 1.0</size></box></geometry>
-          <material><ambient>0.62 0.62 0.64 1</ambient><diffuse>0.62 0.62 0.64 1</diffuse></material>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.4500 0.4500 1.2500</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.85</mu><mu2>0.85</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="plinth">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 -0.5750 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.5000 0.5000 0.1000</size></box></geometry>
+          <material>
+            <ambient>0.629 0.629 0.646 1.00</ambient>
+            <diffuse>0.740 0.740 0.760 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/plaster_wall.png</albedo_map>
+              <roughness>0.85</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="column">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.4400 0.4400 1.2500</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.040 0.040 0.040 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/plaster_wall.png</albedo_map>
+              <roughness>0.92</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="capital">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.6150 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.5000 0.5000 0.0600</size></box></geometry>
+          <material>
+            <ambient>0.204 0.196 0.187 1.00</ambient>
+            <diffuse>0.240 0.230 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.65</roughness>
+              <metalness>0.05</metalness>
+            </metal></pbr>
+          </material>
         </visual>
       </link>
     </model>
 
-    <!-- NW Bedroom furniture -->
+    <!-- NW Bedroom: platform bed with headboard, sage duvet & pillows -->
     <model name="bed">
       <static>true</static>
       <pose>-4.8 3.6 0.275 0 0 0</pose>
       <link name="link">
-        <collision name="collision"><geometry><box><size>1.8 1.4 0.55</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>1.8 1.4 0.55</size></box></geometry>
-          <material><ambient>0.34 0.48 0.40 1</ambient><diffuse>0.34 0.48 0.40 1</diffuse></material>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>1.8000 1.4000 0.5500</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.85</mu><mu2>0.85</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="frame">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 -0.1400 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>1.8000 1.4000 0.2700</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="headboard">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.8600 0.0000 0.2800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0800 1.4200 0.9000</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="mattress">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0200 0.0000 0.0700 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>1.6800 1.3200 0.2200</size></box></geometry>
+          <material>
+            <ambient>0.799 0.782 0.748 1.00</ambient>
+            <diffuse>0.940 0.920 0.880 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/linen_fabric.png</albedo_map>
+              <roughness>0.96</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="duvet">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.2800 0.0000 0.1900 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>1.1400 1.3600 0.0800</size></box></geometry>
+          <material>
+            <ambient>0.264 0.399 0.332 1.00</ambient>
+            <diffuse>0.310 0.470 0.390 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/linen_fabric.png</albedo_map>
+              <roughness>0.96</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="pillow_l">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.5400 0.3400 0.2200 0.0000 -0.1200 0.0000</pose>
+          <geometry><box><size>0.3800 0.5200 0.1200</size></box></geometry>
+          <material>
+            <ambient>0.782 0.756 0.697 1.00</ambient>
+            <diffuse>0.920 0.890 0.820 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/linen_fabric.png</albedo_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="pillow_r">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.5400 -0.3400 0.2200 0.0000 -0.1200 0.0000</pose>
+          <geometry><box><size>0.3800 0.5200 0.1200</size></box></geometry>
+          <material>
+            <ambient>0.782 0.756 0.697 1.00</ambient>
+            <diffuse>0.920 0.890 0.820 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/linen_fabric.png</albedo_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
         </visual>
       </link>
     </model>
 
+    <!-- NW Bedroom: walnut bookshelf stocked with colorful books -->
     <model name="bookshelf">
       <static>true</static>
-      <pose>-1.6 4.4 0.45 0 0 0</pose>
+      <pose>-1.6 4.4 0.50 0 0 0</pose>
       <link name="link">
-        <collision name="collision"><geometry><box><size>1.2 0.45 0.90</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>1.2 0.45 0.90</size></box></geometry>
-          <material><ambient>0.44 0.30 0.20 1</ambient><diffuse>0.44 0.30 0.20 1</diffuse></material>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>1.2000 0.4500 1.0000</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.85</mu><mu2>0.85</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="back">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.2000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>1.2000 0.0400 1.0000</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="side_l">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.5800 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0400 0.4500 1.0000</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="side_r">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.5800 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0400 0.4500 1.0000</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="shelf_0">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 -0.3300 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>1.1800 0.4300 0.0400</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="shelf_1">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 -0.0800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>1.1800 0.4300 0.0400</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="shelf_2">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.1700 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>1.1800 0.4300 0.0400</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="top_cap">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.4800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>1.2000 0.4500 0.0400</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_0">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.5000 0.0400 0.2650 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0450 0.2400 0.1500</size></box></geometry>
+          <material>
+            <ambient>0.578 0.187 0.170 1.00</ambient>
+            <diffuse>0.680 0.220 0.200 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_1">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.4430 0.0400 0.2875 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0570 0.2400 0.1950</size></box></geometry>
+          <material>
+            <ambient>0.170 0.306 0.476 1.00</ambient>
+            <diffuse>0.200 0.360 0.560 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_2">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.3740 0.0400 0.2800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0690 0.2400 0.1800</size></box></geometry>
+          <material>
+            <ambient>0.221 0.408 0.289 1.00</ambient>
+            <diffuse>0.260 0.480 0.340 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_3">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.2930 0.0400 0.2725 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0450 0.2400 0.1650</size></box></geometry>
+          <material>
+            <ambient>0.663 0.493 0.187 1.00</ambient>
+            <diffuse>0.780 0.580 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_4">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.2360 0.0400 0.2650 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0570 0.2400 0.1500</size></box></geometry>
+          <material>
+            <ambient>0.408 0.272 0.425 1.00</ambient>
+            <diffuse>0.480 0.320 0.500 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_5">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.1670 0.0400 0.2875 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0690 0.2400 0.1950</size></box></geometry>
+          <material>
+            <ambient>0.722 0.697 0.637 1.00</ambient>
+            <diffuse>0.850 0.820 0.750 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.78</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_6">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.0860 0.0400 0.2800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0450 0.2400 0.1800</size></box></geometry>
+          <material>
+            <ambient>0.578 0.187 0.170 1.00</ambient>
+            <diffuse>0.680 0.220 0.200 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_7">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.0290 0.0400 0.2725 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0570 0.2400 0.1650</size></box></geometry>
+          <material>
+            <ambient>0.170 0.306 0.476 1.00</ambient>
+            <diffuse>0.200 0.360 0.560 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_8">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0400 0.0400 0.2650 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0690 0.2400 0.1500</size></box></geometry>
+          <material>
+            <ambient>0.221 0.408 0.289 1.00</ambient>
+            <diffuse>0.260 0.480 0.340 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_9">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.1210 0.0400 0.2875 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0450 0.2400 0.1950</size></box></geometry>
+          <material>
+            <ambient>0.663 0.493 0.187 1.00</ambient>
+            <diffuse>0.780 0.580 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_10">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.1780 0.0400 0.2800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0570 0.2400 0.1800</size></box></geometry>
+          <material>
+            <ambient>0.408 0.272 0.425 1.00</ambient>
+            <diffuse>0.480 0.320 0.500 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_11">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.2470 0.0400 0.2725 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0690 0.2400 0.1650</size></box></geometry>
+          <material>
+            <ambient>0.722 0.697 0.637 1.00</ambient>
+            <diffuse>0.850 0.820 0.750 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.78</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_12">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.3280 0.0400 0.2650 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0450 0.2400 0.1500</size></box></geometry>
+          <material>
+            <ambient>0.578 0.187 0.170 1.00</ambient>
+            <diffuse>0.680 0.220 0.200 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_13">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.3850 0.0400 0.2875 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0570 0.2400 0.1950</size></box></geometry>
+          <material>
+            <ambient>0.170 0.306 0.476 1.00</ambient>
+            <diffuse>0.200 0.360 0.560 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_14">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.4540 0.0400 0.2800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0690 0.2400 0.1800</size></box></geometry>
+          <material>
+            <ambient>0.221 0.408 0.289 1.00</ambient>
+            <diffuse>0.260 0.480 0.340 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_15">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.5000 0.0400 0.5225 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0450 0.2400 0.1650</size></box></geometry>
+          <material>
+            <ambient>0.663 0.493 0.187 1.00</ambient>
+            <diffuse>0.780 0.580 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_16">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.4430 0.0400 0.5150 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0570 0.2400 0.1500</size></box></geometry>
+          <material>
+            <ambient>0.408 0.272 0.425 1.00</ambient>
+            <diffuse>0.480 0.320 0.500 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_17">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.3740 0.0400 0.5375 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0690 0.2400 0.1950</size></box></geometry>
+          <material>
+            <ambient>0.722 0.697 0.637 1.00</ambient>
+            <diffuse>0.850 0.820 0.750 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.78</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_18">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.2930 0.0400 0.5300 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0450 0.2400 0.1800</size></box></geometry>
+          <material>
+            <ambient>0.578 0.187 0.170 1.00</ambient>
+            <diffuse>0.680 0.220 0.200 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_19">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.2360 0.0400 0.5225 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0570 0.2400 0.1650</size></box></geometry>
+          <material>
+            <ambient>0.170 0.306 0.476 1.00</ambient>
+            <diffuse>0.200 0.360 0.560 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_20">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.1670 0.0400 0.5150 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0690 0.2400 0.1500</size></box></geometry>
+          <material>
+            <ambient>0.221 0.408 0.289 1.00</ambient>
+            <diffuse>0.260 0.480 0.340 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_21">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.0860 0.0400 0.5375 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0450 0.2400 0.1950</size></box></geometry>
+          <material>
+            <ambient>0.663 0.493 0.187 1.00</ambient>
+            <diffuse>0.780 0.580 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_22">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.0290 0.0400 0.5300 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0570 0.2400 0.1800</size></box></geometry>
+          <material>
+            <ambient>0.408 0.272 0.425 1.00</ambient>
+            <diffuse>0.480 0.320 0.500 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_23">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0400 0.0400 0.5225 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0690 0.2400 0.1650</size></box></geometry>
+          <material>
+            <ambient>0.722 0.697 0.637 1.00</ambient>
+            <diffuse>0.850 0.820 0.750 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.78</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_24">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.1210 0.0400 0.5150 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0450 0.2400 0.1500</size></box></geometry>
+          <material>
+            <ambient>0.578 0.187 0.170 1.00</ambient>
+            <diffuse>0.680 0.220 0.200 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_25">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.1780 0.0400 0.5375 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0570 0.2400 0.1950</size></box></geometry>
+          <material>
+            <ambient>0.170 0.306 0.476 1.00</ambient>
+            <diffuse>0.200 0.360 0.560 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_26">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.2470 0.0400 0.5300 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0690 0.2400 0.1800</size></box></geometry>
+          <material>
+            <ambient>0.221 0.408 0.289 1.00</ambient>
+            <diffuse>0.260 0.480 0.340 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_27">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.3280 0.0400 0.5225 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0450 0.2400 0.1650</size></box></geometry>
+          <material>
+            <ambient>0.663 0.493 0.187 1.00</ambient>
+            <diffuse>0.780 0.580 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_28">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.3850 0.0400 0.5150 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0570 0.2400 0.1500</size></box></geometry>
+          <material>
+            <ambient>0.408 0.272 0.425 1.00</ambient>
+            <diffuse>0.480 0.320 0.500 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_29">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.4540 0.0400 0.5375 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0690 0.2400 0.1950</size></box></geometry>
+          <material>
+            <ambient>0.722 0.697 0.637 1.00</ambient>
+            <diffuse>0.850 0.820 0.750 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.78</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_30">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.5000 0.0400 0.7800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0450 0.2400 0.1800</size></box></geometry>
+          <material>
+            <ambient>0.578 0.187 0.170 1.00</ambient>
+            <diffuse>0.680 0.220 0.200 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_31">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.4430 0.0400 0.7725 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0570 0.2400 0.1650</size></box></geometry>
+          <material>
+            <ambient>0.170 0.306 0.476 1.00</ambient>
+            <diffuse>0.200 0.360 0.560 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_32">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.3740 0.0400 0.7650 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0690 0.2400 0.1500</size></box></geometry>
+          <material>
+            <ambient>0.221 0.408 0.289 1.00</ambient>
+            <diffuse>0.260 0.480 0.340 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_33">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.2930 0.0400 0.7875 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0450 0.2400 0.1950</size></box></geometry>
+          <material>
+            <ambient>0.663 0.493 0.187 1.00</ambient>
+            <diffuse>0.780 0.580 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_34">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.2360 0.0400 0.7800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0570 0.2400 0.1800</size></box></geometry>
+          <material>
+            <ambient>0.408 0.272 0.425 1.00</ambient>
+            <diffuse>0.480 0.320 0.500 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_35">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.1670 0.0400 0.7725 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0690 0.2400 0.1650</size></box></geometry>
+          <material>
+            <ambient>0.722 0.697 0.637 1.00</ambient>
+            <diffuse>0.850 0.820 0.750 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.78</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_36">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.0860 0.0400 0.7650 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0450 0.2400 0.1500</size></box></geometry>
+          <material>
+            <ambient>0.578 0.187 0.170 1.00</ambient>
+            <diffuse>0.680 0.220 0.200 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_37">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.0290 0.0400 0.7875 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0570 0.2400 0.1950</size></box></geometry>
+          <material>
+            <ambient>0.170 0.306 0.476 1.00</ambient>
+            <diffuse>0.200 0.360 0.560 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_38">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0400 0.0400 0.7800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0690 0.2400 0.1800</size></box></geometry>
+          <material>
+            <ambient>0.221 0.408 0.289 1.00</ambient>
+            <diffuse>0.260 0.480 0.340 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_39">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.1210 0.0400 0.7725 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0450 0.2400 0.1650</size></box></geometry>
+          <material>
+            <ambient>0.663 0.493 0.187 1.00</ambient>
+            <diffuse>0.780 0.580 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_40">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.1780 0.0400 0.7650 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0570 0.2400 0.1500</size></box></geometry>
+          <material>
+            <ambient>0.408 0.272 0.425 1.00</ambient>
+            <diffuse>0.480 0.320 0.500 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_41">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.2470 0.0400 0.7875 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0690 0.2400 0.1950</size></box></geometry>
+          <material>
+            <ambient>0.722 0.697 0.637 1.00</ambient>
+            <diffuse>0.850 0.820 0.750 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.78</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_42">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.3280 0.0400 0.7800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0450 0.2400 0.1800</size></box></geometry>
+          <material>
+            <ambient>0.578 0.187 0.170 1.00</ambient>
+            <diffuse>0.680 0.220 0.200 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_43">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.3850 0.0400 0.7725 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0570 0.2400 0.1650</size></box></geometry>
+          <material>
+            <ambient>0.170 0.306 0.476 1.00</ambient>
+            <diffuse>0.200 0.360 0.560 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="book_44">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.4540 0.0400 0.7650 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0690 0.2400 0.1500</size></box></geometry>
+          <material>
+            <ambient>0.221 0.408 0.289 1.00</ambient>
+            <diffuse>0.260 0.480 0.340 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.72</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
         </visual>
       </link>
     </model>
 
+    <!-- NW Bedroom: slatted timber storage crate with taped parcel on top -->
     <model name="storage_crate">
       <static>true</static>
       <pose>-1.5 1.4 0.25 0 0 0</pose>
       <link name="link">
-        <collision name="collision"><geometry><box><size>0.55 0.55 0.50</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>0.55 0.55 0.50</size></box></geometry>
-          <material><ambient>0.72 0.54 0.24 1</ambient><diffuse>0.72 0.54 0.24 1</diffuse></material>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.5500 0.5500 0.5000</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.85</mu><mu2>0.85</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="crate_body">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 -0.0400 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.5400 0.5400 0.4200</size></box></geometry>
+          <material>
+            <ambient>0.850 0.760 0.620 1.00</ambient>
+            <diffuse>1.000 0.900 0.740 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.82</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="brace_1">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.2750 -0.0400 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.5500 0.0160 0.0800</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="brace_2">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 -0.2750 -0.0400 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.5500 0.0160 0.0800</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="brace_3">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.2750 0.0000 -0.0400 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0160 0.5500 0.0800</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="brace_4">
+          <cast_shadows>true</cast_shadows>
+          <pose>-0.2750 0.0000 -0.0400 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.0160 0.5500 0.0800</size></box></geometry>
+          <material>
+            <ambient>0.850 0.850 0.850 1.00</ambient>
+            <diffuse>1.000 1.000 1.000 1.00</diffuse>
+            <specular>0.150 0.120 0.100 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.52</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="parcel_top">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0200 -0.0100 0.2600 0.0000 0.0000 0.2200</pose>
+          <geometry><box><size>0.3400 0.2800 0.1800</size></box></geometry>
+          <material>
+            <ambient>0.629 0.493 0.332 1.00</ambient>
+            <diffuse>0.740 0.580 0.390 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="parcel_tape">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0200 -0.0100 0.3510 0.0000 0.0000 0.2200</pose>
+          <geometry><box><size>0.3400 0.0400 0.0030</size></box></geometry>
+          <material>
+            <ambient>0.731 0.663 0.527 1.00</ambient>
+            <diffuse>0.860 0.780 0.620 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.45</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Dynamic rigid-body props (respond to gravity, friction & bumps) -->
+    <model name="delivery_parcel">
+      <static>false</static>
+      <pose>5.300 -0.700 0.1020 0 0 0.18</pose>
+      <link name="link">
+        <inertial>
+          <mass>0.6000</mass>
+          <inertia><ixx>0.004420</ixx><ixy>0</ixy><ixz>0</ixz><iyy>0.005920</iyy><iyz>0</iyz><izz>0.006340</izz></inertia>
+        </inertial>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.2800 0.2200 0.2000</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.75</mu><mu2>0.75</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="body">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.2800 0.2200 0.2000</size></box></geometry>
+          <material>
+            <ambient>0.629 0.493 0.332 1.00</ambient>
+            <diffuse>0.740 0.580 0.390 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="tape_top">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.1010 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.2800 0.0450 0.0020</size></box></geometry>
+          <material>
+            <ambient>0.731 0.663 0.527 1.00</ambient>
+            <diffuse>0.860 0.780 0.620 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.45</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="studio_box">
+      <static>false</static>
+      <pose>5.200 1.000 0.1320 0 0 0.18</pose>
+      <link name="link">
+        <inertial>
+          <mass>0.8000</mass>
+          <inertia><ixx>0.010507</ixx><ixy>0</ixy><ixz>0</ixz><iyy>0.010507</iyy><iyz>0</iyz><izz>0.012000</izz></inertia>
+        </inertial>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.3000 0.3000 0.2600</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.75</mu><mu2>0.75</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="body">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.3000 0.3000 0.2600</size></box></geometry>
+          <material>
+            <ambient>0.850 0.760 0.620 1.00</ambient>
+            <diffuse>1.000 0.900 0.740 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <albedo_map>model://rover_gazebo/materials/textures/walnut_wood.png</albedo_map>
+              <roughness>0.82</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="bedroom_bin">
+      <static>false</static>
+      <pose>-5.100 1.200 0.1120 0 0 0.18</pose>
+      <link name="link">
+        <inertial>
+          <mass>0.5000</mass>
+          <inertia><ixx>0.004833</ixx><ixy>0</ixy><ixz>0</ixz><iyy>0.004833</iyy><iyz>0</iyz><izz>0.005633</izz></inertia>
+        </inertial>
+        <collision name="collision">
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.2600 0.2600 0.2200</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.75</mu><mu2>0.75</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="body">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.0000 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.2600 0.2600 0.2200</size></box></geometry>
+          <material>
+            <ambient>0.629 0.493 0.332 1.00</ambient>
+            <diffuse>0.740 0.580 0.390 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="tape_top">
+          <cast_shadows>true</cast_shadows>
+          <pose>0.0000 0.0000 0.1110 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.2600 0.0450 0.0020</size></box></geometry>
+          <material>
+            <ambient>0.731 0.663 0.527 1.00</ambient>
+            <diffuse>0.860 0.780 0.620 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal>
+              <roughness>0.45</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
         </visual>
       </link>
     </model>

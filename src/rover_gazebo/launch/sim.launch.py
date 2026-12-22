@@ -2,7 +2,11 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import (
+    AppendEnvironmentVariable,
+    DeclareLaunchArgument,
+    IncludeLaunchDescription,
+)
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
@@ -13,6 +17,7 @@ def generate_launch_description():
     pkg_gazebo = get_package_share_directory('rover_gazebo')
     pkg_description = get_package_share_directory('rover_description')
     pkg_ros_gz_sim = get_package_share_directory('ros_gz_sim')
+    gz_resource_root = os.path.dirname(pkg_gazebo)
 
     default_world = os.path.join(pkg_gazebo, 'worlds', 'indoor_apartment.sdf')
     default_xacro = os.path.join(pkg_description, 'urdf', 'rover.urdf.xacro')
@@ -52,6 +57,11 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        # Allow Gazebo Harmonic ogre2 to resolve package/model texture URIs from rover_gazebo.
+        AppendEnvironmentVariable(
+            name='GZ_SIM_RESOURCE_PATH',
+            value=gz_resource_root,
+        ),
         DeclareLaunchArgument(
             'world',
             default_value=default_world,
@@ -93,6 +103,7 @@ def generate_launch_description():
             name='spawn_slam_rover',
             output='screen',
             arguments=[
+                '-world', 'indoor_apartment',
                 '-name', 'slam_rover',
                 '-topic', 'robot_description',
                 '-x', x_pose,
