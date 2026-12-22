@@ -1273,8 +1273,8 @@
         </visual>
         <visual name="art_bed_frame">
           <cast_shadows>true</cast_shadows>
-          <pose>-5.9150 3.6000 0.8200 0.0000 0.0000 0.0000</pose>
-          <geometry><box><size>0.0200 0.9000 0.4800</size></box></geometry>
+          <pose>-3.0500 4.9150 0.7800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.9000 0.0200 0.4800</size></box></geometry>
           <material>
             <ambient>0.850 0.850 0.850 1.00</ambient>
             <diffuse>1.000 1.000 1.000 1.00</diffuse>
@@ -1288,8 +1288,8 @@
         </visual>
         <visual name="art_bed_canvas">
           <cast_shadows>true</cast_shadows>
-          <pose>-5.9020 3.6000 0.8200 0.0000 0.0000 0.0000</pose>
-          <geometry><box><size>0.0100 0.8000 0.3800</size></box></geometry>
+          <pose>-3.0500 4.9020 0.7800 0.0000 0.0000 0.0000</pose>
+          <geometry><box><size>0.8000 0.0100 0.3800</size></box></geometry>
           <material>
             <ambient>0.357 0.476 0.391 1.00</ambient>
             <diffuse>0.420 0.560 0.460 1.00</diffuse>
@@ -3342,6 +3342,249 @@
           </material>
         </visual>
       </link>
+    </model>
+
+
+    <!-- Dynamic moving pedestrian (pedestrian_living) visible to LiDAR, RGB-D camera & physics -->
+    <model name="pedestrian_living">
+      <static>false</static>
+      <pose>-3.600 -1.150 0.002 0 0 0.0000</pose>
+      <link name="body">
+        <velocity_decay>
+          <linear>0.8</linear>
+          <angular>2.5</angular>
+        </velocity_decay>
+        <inertial>
+          <pose>0 0 0.25 0 0 0</pose>
+          <mass>60.0</mass>
+          <!-- High roll/pitch inertia keeps the pedestrian upright smoothly -->
+          <inertia><ixx>40.0</ixx><ixy>0</ixy><ixz>0</ixz><iyy>40.0</iyy><iyz>0</iyz><izz>1.2</izz></inertia>
+        </inertial>
+        <!-- Solid cylinder collision visible to gpu_lidar & physics -->
+        <collision name="collision">
+          <pose>0 0 0.825 0 0 0</pose>
+          <geometry><cylinder><radius>0.17</radius><length>1.65</length></cylinder></geometry>
+          <surface>
+            <friction><ode><mu>0.005</mu><mu2>0.005</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <!-- Shoes -->
+        <visual name="shoe_l"><pose>0.04 0.09 0.035 0 0 0</pose><geometry><box><size>0.20 0.09 0.07</size></box></geometry><material>
+            <ambient>0.102 0.093 0.093 1.00</ambient>
+            <diffuse>0.120 0.110 0.110 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.7</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <visual name="shoe_r"><pose>0.04 -0.09 0.035 0 0 0</pose><geometry><box><size>0.20 0.09 0.07</size></box></geometry><material>
+            <ambient>0.102 0.093 0.093 1.00</ambient>
+            <diffuse>0.120 0.110 0.110 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.7</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <!-- Legs -->
+        <visual name="leg_l"><pose>0 0.09 0.44 0 0 0</pose><geometry><cylinder><radius>0.068</radius><length>0.74</length></cylinder></geometry><material>
+            <ambient>0.170 0.187 0.221 1.00</ambient>
+            <diffuse>0.200 0.220 0.260 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.86</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <visual name="leg_r"><pose>0 -0.09 0.44 0 0 0</pose><geometry><cylinder><radius>0.068</radius><length>0.74</length></cylinder></geometry><material>
+            <ambient>0.170 0.187 0.221 1.00</ambient>
+            <diffuse>0.200 0.220 0.260 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.86</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <!-- Hips / Torso jacket -->
+        <visual name="hips"><pose>0 0 0.83 0 0 0</pose><geometry><box><size>0.18 0.30 0.14</size></box></geometry><material>
+            <ambient>0.170 0.187 0.221 1.00</ambient>
+            <diffuse>0.200 0.220 0.260 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.86</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <visual name="torso"><pose>0 0 1.12 0 0 0</pose><geometry><box><size>0.20 0.34 0.46</size></box></geometry><material>
+            <ambient>0.153 0.357 0.578 1.00</ambient>
+            <diffuse>0.180 0.420 0.680 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.88</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <!-- Arms & hands -->
+        <visual name="arm_l"><pose>0 0.22 1.10 0.10 0 0</pose><geometry><cylinder><radius>0.048</radius><length>0.46</length></cylinder></geometry><material>
+            <ambient>0.153 0.357 0.578 1.00</ambient>
+            <diffuse>0.180 0.420 0.680 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.88</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <visual name="arm_r"><pose>0 -0.22 1.10 -0.10 0 0</pose><geometry><cylinder><radius>0.048</radius><length>0.46</length></cylinder></geometry><material>
+            <ambient>0.153 0.357 0.578 1.00</ambient>
+            <diffuse>0.180 0.420 0.680 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.88</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <visual name="hand_l"><pose>0 0.24 0.85 0 0 0</pose><geometry><sphere><radius>0.042</radius></sphere></geometry><material>
+            <ambient>0.731 0.595 0.476 1.00</ambient>
+            <diffuse>0.860 0.700 0.560 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.75</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <visual name="hand_r"><pose>0 -0.24 0.85 0 0 0</pose><geometry><sphere><radius>0.042</radius></sphere></geometry><material>
+            <ambient>0.731 0.595 0.476 1.00</ambient>
+            <diffuse>0.860 0.700 0.560 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.75</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <!-- Neck, head & hair -->
+        <visual name="neck"><pose>0 0 1.40 0 0 0</pose><geometry><cylinder><radius>0.052</radius><length>0.10</length></cylinder></geometry><material>
+            <ambient>0.731 0.595 0.476 1.00</ambient>
+            <diffuse>0.860 0.700 0.560 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.75</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <visual name="head"><pose>0 0 1.54 0 0 0</pose><geometry><sphere><radius>0.115</radius></sphere></geometry><material>
+            <ambient>0.731 0.595 0.476 1.00</ambient>
+            <diffuse>0.860 0.700 0.560 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.75</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <visual name="hair"><pose>-0.015 0 1.585 0 0 0</pose><geometry><sphere><radius>0.112</radius></sphere></geometry><material>
+            <ambient>0.204 0.136 0.093 1.00</ambient>
+            <diffuse>0.240 0.160 0.110 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.82</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+      </link>
+      <plugin filename="gz-sim-trajectory-follower-system" name="gz::sim::systems::TrajectoryFollower">
+        <link_name>body</link_name>
+        <loop>true</loop>
+        <force>24.0</force>
+        <torque>10.0</torque>
+        <range_tolerance>0.25</range_tolerance>
+        <waypoints>
+          <waypoint>-1.40 -1.15</waypoint>
+          <waypoint>-3.80 -1.15</waypoint>
+        </waypoints>
+      </plugin>
+    </model>
+
+    <!-- Dynamic moving pedestrian (pedestrian_kitchen) visible to LiDAR, RGB-D camera & physics -->
+    <model name="pedestrian_kitchen">
+      <static>false</static>
+      <pose>4.100 -1.000 0.002 0 0 3.1416</pose>
+      <link name="body">
+        <velocity_decay>
+          <linear>0.8</linear>
+          <angular>2.5</angular>
+        </velocity_decay>
+        <inertial>
+          <pose>0 0 0.25 0 0 0</pose>
+          <mass>60.0</mass>
+          <!-- High roll/pitch inertia keeps the pedestrian upright smoothly -->
+          <inertia><ixx>40.0</ixx><ixy>0</ixy><ixz>0</ixz><iyy>40.0</iyy><iyz>0</iyz><izz>1.2</izz></inertia>
+        </inertial>
+        <!-- Solid cylinder collision visible to gpu_lidar & physics -->
+        <collision name="collision">
+          <pose>0 0 0.825 0 0 0</pose>
+          <geometry><cylinder><radius>0.17</radius><length>1.65</length></cylinder></geometry>
+          <surface>
+            <friction><ode><mu>0.005</mu><mu2>0.005</mu2></ode></friction>
+            <contact><ode><kp>1000000.0</kp><kd>100.0</kd><min_depth>0.001</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <!-- Shoes -->
+        <visual name="shoe_l"><pose>0.04 0.09 0.035 0 0 0</pose><geometry><box><size>0.20 0.09 0.07</size></box></geometry><material>
+            <ambient>0.102 0.093 0.093 1.00</ambient>
+            <diffuse>0.120 0.110 0.110 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.7</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <visual name="shoe_r"><pose>0.04 -0.09 0.035 0 0 0</pose><geometry><box><size>0.20 0.09 0.07</size></box></geometry><material>
+            <ambient>0.102 0.093 0.093 1.00</ambient>
+            <diffuse>0.120 0.110 0.110 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.7</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <!-- Legs -->
+        <visual name="leg_l"><pose>0 0.09 0.44 0 0 0</pose><geometry><cylinder><radius>0.068</radius><length>0.74</length></cylinder></geometry><material>
+            <ambient>0.221 0.238 0.272 1.00</ambient>
+            <diffuse>0.260 0.280 0.320 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.86</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <visual name="leg_r"><pose>0 -0.09 0.44 0 0 0</pose><geometry><cylinder><radius>0.068</radius><length>0.74</length></cylinder></geometry><material>
+            <ambient>0.221 0.238 0.272 1.00</ambient>
+            <diffuse>0.260 0.280 0.320 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.86</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <!-- Hips / Torso jacket -->
+        <visual name="hips"><pose>0 0 0.83 0 0 0</pose><geometry><box><size>0.18 0.30 0.14</size></box></geometry><material>
+            <ambient>0.221 0.238 0.272 1.00</ambient>
+            <diffuse>0.260 0.280 0.320 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.86</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <visual name="torso"><pose>0 0 1.12 0 0 0</pose><geometry><box><size>0.20 0.34 0.46</size></box></geometry><material>
+            <ambient>0.646 0.289 0.187 1.00</ambient>
+            <diffuse>0.760 0.340 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.88</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <!-- Arms & hands -->
+        <visual name="arm_l"><pose>0 0.22 1.10 0.10 0 0</pose><geometry><cylinder><radius>0.048</radius><length>0.46</length></cylinder></geometry><material>
+            <ambient>0.646 0.289 0.187 1.00</ambient>
+            <diffuse>0.760 0.340 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.88</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <visual name="arm_r"><pose>0 -0.22 1.10 -0.10 0 0</pose><geometry><cylinder><radius>0.048</radius><length>0.46</length></cylinder></geometry><material>
+            <ambient>0.646 0.289 0.187 1.00</ambient>
+            <diffuse>0.760 0.340 0.220 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.88</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <visual name="hand_l"><pose>0 0.24 0.85 0 0 0</pose><geometry><sphere><radius>0.042</radius></sphere></geometry><material>
+            <ambient>0.646 0.476 0.357 1.00</ambient>
+            <diffuse>0.760 0.560 0.420 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.75</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <visual name="hand_r"><pose>0 -0.24 0.85 0 0 0</pose><geometry><sphere><radius>0.042</radius></sphere></geometry><material>
+            <ambient>0.646 0.476 0.357 1.00</ambient>
+            <diffuse>0.760 0.560 0.420 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.75</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <!-- Neck, head & hair -->
+        <visual name="neck"><pose>0 0 1.40 0 0 0</pose><geometry><cylinder><radius>0.052</radius><length>0.10</length></cylinder></geometry><material>
+            <ambient>0.646 0.476 0.357 1.00</ambient>
+            <diffuse>0.760 0.560 0.420 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.75</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <visual name="head"><pose>0 0 1.54 0 0 0</pose><geometry><sphere><radius>0.115</radius></sphere></geometry><material>
+            <ambient>0.646 0.476 0.357 1.00</ambient>
+            <diffuse>0.760 0.560 0.420 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.75</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+        <visual name="hair"><pose>-0.015 0 1.585 0 0 0</pose><geometry><sphere><radius>0.112</radius></sphere></geometry><material>
+            <ambient>0.102 0.085 0.085 1.00</ambient>
+            <diffuse>0.120 0.100 0.100 1.00</diffuse>
+            <specular>0.080 0.080 0.080 1.00</specular>
+            <pbr><metal><roughness>0.82</roughness><metalness>0.0</metalness></metal></pbr>
+          </material></visual>
+      </link>
+      <plugin filename="gz-sim-trajectory-follower-system" name="gz::sim::systems::TrajectoryFollower">
+        <link_name>body</link_name>
+        <loop>true</loop>
+        <force>24.0</force>
+        <torque>10.0</torque>
+        <range_tolerance>0.25</range_tolerance>
+        <waypoints>
+          <waypoint>1.50 -1.00</waypoint>
+          <waypoint>4.20 -1.00</waypoint>
+        </waypoints>
+      </plugin>
     </model>
 
   </world>
