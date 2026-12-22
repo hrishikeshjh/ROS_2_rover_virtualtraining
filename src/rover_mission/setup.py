@@ -7,7 +7,7 @@ package_name = 'rover_mission'
 
 setup(
     name=package_name,
-    version='0.1.0',
+    version='0.2.0',
     packages=find_packages(exclude=['test']),
     data_files=[
         ('share/ament_index/resource_index/packages', [f'resource/{package_name}']),
@@ -18,12 +18,15 @@ setup(
     zip_safe=True,
     maintainer='Hrishikesh',
     maintainer_email='hrishikeshjhapersonal@gmail.com',
-    description='Autonomous multi-waypoint patrol controller and quantitative metrics logger.',
+    description='Autonomous multi-waypoint patrol, frontier exploration, battery docking, and RGB-D person safety.',
     license='MIT',
     entry_points={
         'console_scripts': [
             'patrol_waypoints = rover_mission.patrol_waypoints:main',
             'metrics_logger = rover_mission.metrics_logger:main',
+            'frontier_explorer = rover_mission.frontier_explorer:main',
+            'battery_dock_manager = rover_mission.battery_dock_manager:main',
+            'person_detector = rover_mission.person_detector:main',
         ],
     },
 )

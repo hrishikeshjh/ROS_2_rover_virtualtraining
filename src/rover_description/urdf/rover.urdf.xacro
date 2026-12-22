@@ -3,12 +3,19 @@
 
   <!-- Set publish_odom_tf:=true only for Phase 2 standalone runs without EKF -->
   <xacro:arg name="publish_odom_tf" default="false"/>
+  <!-- Set enable_wheel_slip:=true to engage gz-sim-wheel-slip-system drift testing -->
+  <xacro:arg name="enable_wheel_slip" default="false"/>
+  <!-- Set use_ros2_control:=true to swap Gazebo DiffDrive for gz_ros2_control -->
+  <xacro:arg name="use_ros2_control" default="false"/>
 
   <xacro:include filename="$(find rover_description)/urdf/inertial_macros.xacro"/>
   <xacro:include filename="$(find rover_description)/urdf/rover_core.xacro"/>
   <xacro:include filename="$(find rover_description)/urdf/sensors.xacro"/>
   <xacro:include filename="$(find rover_description)/urdf/gazebo_plugins.xacro"/>
 
-  <xacro:rover_gazebo_plugins publish_odom_tf="$(arg publish_odom_tf)"/>
+  <xacro:rover_gazebo_plugins
+    publish_odom_tf="$(arg publish_odom_tf)"
+    enable_wheel_slip="$(arg enable_wheel_slip)"
+    use_ros2_control="$(arg use_ros2_control)"/>
 
 </robot>

@@ -19,7 +19,8 @@ def generate_launch_description():
     pkg_ros_gz_sim = get_package_share_directory('ros_gz_sim')
     gz_resource_root = os.path.dirname(pkg_gazebo)
 
-    default_world = os.path.join(pkg_gazebo, 'worlds', 'indoor_apartment.sdf')
+    apartment_world = os.path.join(pkg_gazebo, 'worlds', 'indoor_apartment.sdf')
+    warehouse_world = os.path.join(pkg_gazebo, 'worlds', 'warehouse.sdf')
     default_xacro = os.path.join(pkg_description, 'urdf', 'rover.urdf.xacro')
     bridge_ekf = os.path.join(pkg_gazebo, 'config', 'gz_bridge.yaml')
     bridge_no_ekf = os.path.join(pkg_gazebo, 'config', 'gz_bridge_no_ekf.yaml')
@@ -27,13 +28,22 @@ def generate_launch_description():
     world = LaunchConfiguration('world')
     headless = LaunchConfiguration('headless')
     use_ekf_tf = LaunchConfiguration('use_ekf_tf')
+    enable_wheel_slip = LaunchConfiguration('enable_wheel_slip')
+    use_ros2_control = LaunchConfiguration('use_ros2_control')
     use_sim_time = LaunchConfiguration('use_sim_time')
     x_pose = LaunchConfiguration('x_pose')
     y_pose = LaunchConfiguration('y_pose')
     z_pose = LaunchConfiguration('z_pose')
     yaw_pose = LaunchConfiguration('yaw_pose')
 
-    # Publish DiffDrive TF only when EKF is disabled (Phase 2 standalone driving).
+    # Resolve shorthand world names ("apartment" / "warehouse") or explicit SDF paths.
+    resolved_world = PythonExpression([
+        "'", apartment_world, "' if '", world, "' == 'apartment' else (",
+        "'", warehouse_world, "' if '", world, "' == 'warehouse' else '", world, "')",
+    ])
+    world_name = PythonExpression([
+        "'warehouse' if 'warehouse' in '", resolved_world, "' else 'indoor_apartment'",
+    ])
     publish_odom_tf = PythonExpression(
         ["'false' if '", use_ekf_tf, "'.lower() == 'true' else 'true'"]
     )
@@ -41,11 +51,16 @@ def generate_launch_description():
         ["'", bridge_ekf, "' if '", use_ekf_tf, "'.lower() == 'true' else '", bridge_no_ekf, "'"]
     )
     gz_args = PythonExpression(
-        ["'-r -s --headless-rendering ' + '", world, "' if '", headless, "'.lower() == 'true' else '-r ' + '", world, "'"]
+        ["'-r -s --headless-rendering ' + '", resolved_world, "' if '", headless, "'.lower() == 'true' else '-r ' + '", resolved_world, "'"]
     )
 
     robot_description = ParameterValue(
-        Command(['xacro ', default_xacro, ' publish_odom_tf:=', publish_odom_tf]),
+        Command([
+            'xacro ', default_xacro,
+            ' publish_odom_tf:=', publish_odom_tf,
+            ' enable_wheel_slip:=', enable_wheel_slip,
+            ' use_ros2_control:=', use_ros2_control,
+        ]),
         value_type=str,
     )
 
@@ -57,15 +72,14 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
-        # Allow Gazebo Harmonic ogre2 to resolve package/model texture URIs from rover_gazebo.
         AppendEnvironmentVariable(
             name='GZ_SIM_RESOURCE_PATH',
             value=gz_resource_root,
         ),
         DeclareLaunchArgument(
             'world',
-            default_value=default_world,
-            description='Full path to Gazebo Harmonic SDF world file',
+            default_value='apartment',
+            description='World shorthand (apartment | warehouse) or full path to SDF file',
         ),
         DeclareLaunchArgument(
             'headless',
@@ -76,6 +90,16 @@ def generate_launch_description():
             'use_ekf_tf',
             default_value='true',
             description='Disable DiffDrive /tf broadcast so EKF owns odom->base_footprint',
+        ),
+        DeclareLaunchArgument(
+            'enable_wheel_slip',
+            default_value='false',
+            description='Enable gz-sim-wheel-slip-system for slip/drift testing',
+        ),
+        DeclareLaunchArgument(
+            'use_ros2_control',
+            default_value='false',
+            description='Swap Gazebo DiffDrive plugin for gz_ros2_control',
         ),
         DeclareLaunchArgument(
             'use_sim_time',
@@ -103,7 +127,7 @@ def generate_launch_description():
             name='spawn_slam_rover',
             output='screen',
             arguments=[
-                '-world', 'indoor_apartment',
+                '-world', world_name,
                 '-name', 'slam_rover',
                 '-topic', 'robot_description',
                 '-x', x_pose,

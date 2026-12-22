@@ -1,0 +1,49 @@
+# ros2_control configuration mirroring a real ESP32 + quadrature encoder motor driver.
+# Activate with `xacro rover.urdf.xacro use_ros2_control:=true`.
+#
+# Twist vs TwistStamped compatibility note:
+#   - ROS 2 Jazzy defaults: geometry_msgs/msg/Twist (use_stamped_vel: false).
+#   - ROS 2 Kilted / Lyrical / Rolling defaults: TwistStamped (set use_stamped_vel: true
+#     here AND enable_stamped_cmd_vel: true in nav2_params.yaml).
+
+controller_manager:
+  ros__parameters:
+    update_rate: 50
+    use_sim_time: true
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    diff_drive_controller:
+      type: diff_drive_controller/DiffDriveController
+
+diff_drive_controller:
+  ros__parameters:
+    left_wheel_names: ["left_wheel_joint"]
+    right_wheel_names: ["right_wheel_joint"]
+    wheel_separation: 0.34
+    wheel_radius: 0.06
+    wheel_separation_multiplier: 1.0
+    left_wheel_radius_multiplier: 1.0
+    right_wheel_radius_multiplier: 1.0
+
+    publish_rate: 50.0
+    odom_frame_id: odom
+    base_frame_id: base_footprint
+    enable_odom_tf: false  # EKF owns odom -> base_footprint
+    use_stamped_vel: false
+    open_loop: false
+
+    linear.x.has_velocity_limits: true
+    linear.x.max_velocity: 0.6
+    linear.x.min_velocity: -0.3
+    linear.x.has_acceleration_limits: true
+    linear.x.max_acceleration: 1.5
+    linear.x.min_acceleration: -1.5
+
+    angular.z.has_velocity_limits: true
+    angular.z.max_velocity: 1.5
+    angular.z.min_velocity: -1.5
+    angular.z.has_acceleration_limits: true
+    angular.z.max_acceleration: 2.5
+    angular.z.min_acceleration: -2.5
