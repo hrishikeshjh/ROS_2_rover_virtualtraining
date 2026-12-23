@@ -388,3 +388,44 @@ Keep commits atomic and chronological as you actually build each phase:
 7. `feat(mission): add waypoint patrol commander, metrics logger, and unit tests`
 8. `ci: add GitHub Actions workflow for colcon build, URDF check, and pytest`
 9. `docs: add README, demo GIFs, architecture diagram, and benchmark results`
+
+---
+
+## 10. Phase 10 — v4 Autonomy, Perception, Fleet & Sim-to-Real Roadmap
+
+Building on `main` (`0521ff7`, which completed Phases 0–9 plus initial v3 modules: RGB-D `VoxelLayer`, `collision_monitor`, `LinearBatteryPlugin` + charging dock, `WheelSlip`, `frontier_explorer`, `person_detector`, `warehouse.sdf`, and `rover_control`), every item below ships on **its own dedicated feature branch**, passes unit and/or live Gazebo verification, merges `--no-ff` into `main`, and pushes immediately after each step.
+
+| Step | Branch | Feature Scope | Verification & Artifacts |
+|---|---|---|---|
+| 0 | `docs/v4-roadmap-plan` | Document Phase 10 roadmap, branch workflow, and exit criteria in `plan.md` | Diff check, merged & pushed |
+| 1 | `feat/v3-live-verification-docs` | Live end-to-end checks for Nav2 v3 (`VoxelLayer` + `collision_monitor`), `battery_dock_manager`, `frontier_explorer`, and `person_detector`; update `README.md` with v3 features & `Twist`/`TwistStamped` notes | `assets/frontier_explored_map.png`, `assets/pedestrian_patrol.gif`, updated `assets/benchmark_dashboard.png` |
+| 2 | `feat/warehouse-map-multiworld` | Auto-map `warehouse.sdf` via `frontier_explorer`, save `warehouse_map.{yaml,pgm}` + `warehouse_waypoints.yaml`, auto-select map & AMCL pose from `world:=warehouse` | Live `world:=warehouse` Nav2 patrol + `assets/warehouse_map_preview.png` |
+| 3 | `feat/person-detector-onnx-gating` | Upgrade `person_detector.py` from HSV thresholding to `onnxruntime` / `cv2` person detection (HOG fallback when offline model unavailable) + wire `/cmd_vel_safe` speed gating into the active Nav2 → Gazebo pipeline | Unit tests + live slowdown verification around moving pedestrians |
+| 4 | `feat/nav2-keepout-speed-zones` | Add `KeepoutFilter` + `SpeedFilter` mask layers (`costmap_filter_info_server`) with opt-in `use_costmap_filters:=true` | Live Nav2 test confirming keepout detours & kitchen slowdown |
+| 5 | `feat/rgbd-voxel-proof` | Add low-clutter / overhanging-edge test scenario invisible to `z = 0.19 m` 2D LiDAR; compare LiDAR-only vs LiDAR+RGB-D `VoxelLayer` avoidance | Live proof run + `assets/rgbd_vs_lidar_proof.png` |
+| 6 | `feat/kidnapped-robot-recovery` | Add `amcl_recovery.py` watching `/amcl_pose` covariance spikes → calls `/reinitialize_global_localization` + spin-in-place recovery | Unit tests + live pose-perturbation recovery verification |
+| 7 | `feat/apriltag-visual-docking` | Add generated `DICT_APRILTAG_36h11` texture to charging dock tower + `apriltag_docking.py` visual servoing (`cv2.aruco`) | Unit tests + live Gazebo dock alignment check (`≤ 3 cm` lateral error) |
+| 8 | `feat/unified-mission-executive` | Unify patrol, low-battery preemption, visual docking, charging, and resume into `mission_executive.py` FSM | Full FSM transition unit tests + live Gazebo preemption cycle |
+| 9 | `feat/semantic-room-nav` | Add `semantic_rooms.yaml`, `semantic_map_server.py` (RViz `MarkerArray` + natural-language goal parser) | Unit tests + live text-command goal execution |
+| 10 | `feat/ground-truth-ate-rpe` | Add `gz-sim-odometry-publisher-system` ground truth (`/ground_truth/odom`) + `ate_rpe_benchmark.py` (evo-style ATE/RPE under `WheelSlip`) | Live closed-loop slip benchmark + `assets/ate_rpe_benchmark.png` |
+| 11 | `feat/web-operator-dashboard` | Lightweight `aiohttp` HTTP + WebSocket operator dashboard (live map, pose, camera feed, battery SOC, detected people, room buttons, mission state) | API/unit test + live HTTP/WS smoke test |
+| 12 | `feat/multirobot-warehouse` | Namespace rover Xacro & bringup (`rover_1`, `rover_2`) in `warehouse.sdf` + `fleet_dispatcher.py` | `check_urdf` + live isolated dual-rover topics/scans/odom |
+| 13 | `feat/esp32-microros-firmware` | Add `firmware/esp32_rover/` PlatformIO + `micro-ROS` C++ scaffold matching `/cmd_vel`, `/odom`, `/imu`, `/joint_states`, `/battery_state`; check local `gz_ros2_control` availability (note honestly if CDN blocks install) | Static checks + final README update tying v4 release together |
+
+### v4 Branch & Merge Contract
+
+```bash
+git checkout main
+git checkout -b feat/<step-name>
+# implement, build, run unit + live Gazebo tests
+git add -A && git commit -m "feat(...): ..."
+git push -u origin feat/<step-name>
+git checkout main
+git merge --no-ff feat/<step-name> -m "merge: integrate feat/<step-name>"
+git push origin main
+```
+
+### Runtime Notes (User-Space Pixi Environment)
+- Available natively in `ros2-env`: `cv2 5.0.0` (with `aruco` `DICT_APRILTAG_36h11` & `HOGDescriptor`), `onnxruntime 1.32.0`, `aiohttp 3.14.5`, `nav2_map_server/costmap_filter_info_server`, `KeepoutFilter`, `SpeedFilter`, `libgz-sim8-odometry-publisher-system.so`, and `libgz-sim8-pose-publisher-system.so`.
+- Keep `libabseil = "20260817.*"` pinned in `ros2-env/pixi.toml` to match `libros_gz_bridge.so`.
+- Use plain `colcon build` under Python 3.14 / `setuptools >= 82` (Docker/CI Ubuntu 24.04 continues using `--symlink-install`).
