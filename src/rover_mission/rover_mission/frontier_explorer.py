@@ -59,12 +59,44 @@ def _make_goal(stamp, frame_id: str, x: float, y: float, yaw: float) -> PoseStam
     return pose
 
 
+def _save_occupancy_grid_pgm_yaml(msg: OccupancyGrid, prefix: Path) -> None:
+    """Write standard ROS map_server .pgm and .yaml files directly from OccupancyGrid."""
+    import numpy as np
+    from PIL import Image
+
+    w, h = msg.info.width, msg.info.height
+    res = msg.info.resolution
+    ox, oy = msg.info.origin.position.x, msg.info.origin.position.y
+    arr = np.array(msg.data, dtype=np.int16).reshape((h, w))
+    # Match ROS trinary map_server convention: free=254, unknown=205, occupied=0
+    img_arr = np.full((h, w), 205, dtype=np.uint8)
+    img_arr[arr == 0] = 254
+    img_arr[arr >= 65] = 0
+    img_arr = np.flipud(img_arr)
+
+    prefix.parent.mkdir(parents=True, exist_ok=True)
+    pgm_path = prefix.with_suffix('.pgm')
+    yaml_path = prefix.with_suffix('.yaml')
+    Image.fromarray(img_arr, mode='L').save(pgm_path)
+    yaml_path.write_text(
+        f'image: {pgm_path.name}\n'
+        f'mode: trinary\n'
+        f'resolution: {res:.6f}\n'
+        f'origin: [{ox:.6f}, {oy:.6f}, 0.0]\n'
+        f'negate: 0\n'
+        f'occupied_thresh: 0.65\n'
+        f'free_thresh: 0.25\n',
+        encoding='utf-8',
+    )
+
+
 def parse_args(argv: List[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description='Autonomous frontier explorer for slam_toolbox + Nav2.')
     parser.add_argument('--max-goals', type=int, default=18, help='Maximum frontier goals to visit.')
-    parser.add_argument('--min-cells', type=int, default=6, help='Minimum cells per frontier cluster.')
+    parser.add_argument('--min-cells', type=int, default=5, help='Minimum cells per frontier cluster.')
+    parser.add_argument('--obstacle-clearance-cells', type=int, default=2, help='Cell inflation away from walls.')
     parser.add_argument('--goal-timeout', type=float, default=35.0, help='Per-frontier timeout (s).')
-    parser.add_argument('--save-map', type=Path, default=None, help='Optional output prefix for map_saver_cli.')
+    parser.add_argument('--save-map', type=Path, default=None, help='Optional output prefix for map files.')
     parser.add_argument('--use-sim-time', action=argparse.BooleanOptionalAction, default=True)
     return parser.parse_args(argv)
 
@@ -100,7 +132,7 @@ def main(argv=None) -> int:
         succeeded = 0
 
         for step in range(1, args.max_goals + 1):
-            spin_wait(0.4)
+            spin_wait(0.8)
             m = obs.map_msg
             frontiers = find_frontiers(
                 list(m.data),
@@ -110,8 +142,28 @@ def main(argv=None) -> int:
                 m.info.origin.position.x,
                 m.info.origin.position.y,
                 min_cells=args.min_cells,
+                obstacle_clearance_cells=args.obstacle_clearance_cells,
             )
-            target = select_best_frontier(frontiers, obs.robot_xy, blacklisted)
+            n_free = sum(1 for v in m.data if v == 0)
+            n_occ = sum(1 for v in m.data if v >= 65)
+            n_unk = sum(1 for v in m.data if v == -1)
+            nav.get_logger().info(
+                f'Map {m.info.width}x{m.info.height} (free={n_free}, occ={n_occ}, unk={n_unk}) '
+                f'-> {len(frontiers)} frontiers'
+            )
+            target = select_best_frontier(frontiers, obs.robot_xy, blacklisted, min_distance=0.35)
+            if target is None:
+                # Retry once after a short wait in case slam_toolbox is mid-update.
+                if step == 1:
+                    spin_wait(3.0)
+                    m = obs.map_msg
+                    frontiers = find_frontiers(
+                        list(m.data), m.info.width, m.info.height, m.info.resolution,
+                        m.info.origin.position.x, m.info.origin.position.y,
+                        min_cells=max(3, args.min_cells - 2),
+                        obstacle_clearance_cells=max(1, args.obstacle_clearance_cells - 1),
+                    )
+                    target = select_best_frontier(frontiers, obs.robot_xy, blacklisted, min_distance=0.35)
             if target is None:
                 nav.get_logger().info(f'Exploration complete! No remaining reachable frontiers ({step - 1} steps).')
                 break
@@ -143,16 +195,20 @@ def main(argv=None) -> int:
 
         nav.get_logger().info(f'Frontier summary: {succeeded}/{visited} reached, {len(blacklisted)} blacklisted.')
 
-        if args.save_map is not None:
+        if args.save_map is not None and obs.map_msg is not None:
             args.save_map.parent.mkdir(parents=True, exist_ok=True)
             res = subprocess.run(
                 ['ros2', 'run', 'nav2_map_server', 'map_saver_cli', '-f', str(args.save_map),
-                 '--ros-args', '-p', f'use_sim_time:={str(args.use_sim_time).lower()}'],
+                 '--ros-args', '-p', f'use_sim_time:={str(args.use_sim_time).lower()}',
+                 '-p', 'map_subscribe_transient_local:=true'],
                 capture_output=True, text=True, timeout=30,
             )
-            nav.get_logger().info(f'map_saver_cli exit={res.returncode}: {args.save_map}')
-            if res.returncode != 0:
-                nav.get_logger().error(res.stderr)
+            if res.returncode == 0:
+                nav.get_logger().info(f'map_saver_cli saved: {args.save_map}')
+            else:
+                nav.get_logger().warn(f'map_saver_cli exit={res.returncode}; saving directly from /map cache.')
+                _save_occupancy_grid_pgm_yaml(obs.map_msg, args.save_map)
+                nav.get_logger().info(f'Saved {args.save_map}.pgm/.yaml directly from /map.')
     except KeyboardInterrupt:
         nav.cancelTask()
     finally:

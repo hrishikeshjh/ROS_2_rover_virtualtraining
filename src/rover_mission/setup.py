@@ -27,6 +27,7 @@ setup(
             'frontier_explorer = rover_mission.frontier_explorer:main',
             'battery_dock_manager = rover_mission.battery_dock_manager:main',
             'person_detector = rover_mission.person_detector:main',
+            'pointcloud_downsample = rover_mission.pointcloud_downsample:main',
         ],
     },
 )
