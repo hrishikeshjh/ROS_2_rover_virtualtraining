@@ -30,6 +30,7 @@ setup(
             'pointcloud_downsample = rover_mission.pointcloud_downsample:main',
             'amcl_recovery = rover_mission.amcl_recovery:main',
             'apriltag_docking = rover_mission.apriltag_docking:main',
+            'mission_executive = rover_mission.mission_executive:main',
         ],
     },
 )
