@@ -24,6 +24,7 @@ def generate_launch_description():
     world = LaunchConfiguration('world')
     headless = LaunchConfiguration('headless')
     use_rviz = LaunchConfiguration('use_rviz')
+    enable_person_detector = LaunchConfiguration('enable_person_detector')
     map_file = LaunchConfiguration('map')
     rviz_config = LaunchConfiguration('rviz_config')
 
@@ -60,6 +61,15 @@ def generate_launch_description():
         }.items(),
     )
 
+    person_detector_node = Node(
+        package='rover_mission',
+        executable='person_detector',
+        name='person_detector',
+        output='screen',
+        condition=IfCondition(enable_person_detector),
+        parameters=[{'use_sim_time': use_sim_time}],
+    )
+
     rviz_node = Node(
         package='rviz2',
         executable='rviz2',
@@ -92,6 +102,11 @@ def generate_launch_description():
             description='Launch RViz2 visualization',
         ),
         DeclareLaunchArgument(
+            'enable_person_detector',
+            default_value='true',
+            description='Enable clothing-agnostic person detector + Nav2 /speed_limit gating',
+        ),
+        DeclareLaunchArgument(
             'map',
             default_value='auto',
             description='Full path to saved occupancy grid map YAML, or auto per world',
@@ -104,5 +119,6 @@ def generate_launch_description():
         sim_launch,
         localization_launch,
         navigation_launch,
+        person_detector_node,
         rviz_node,
     ])
