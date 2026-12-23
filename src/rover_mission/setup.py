@@ -29,6 +29,7 @@ setup(
             'person_detector = rover_mission.person_detector:main',
             'pointcloud_downsample = rover_mission.pointcloud_downsample:main',
             'amcl_recovery = rover_mission.amcl_recovery:main',
+            'apriltag_docking = rover_mission.apriltag_docking:main',
         ],
     },
 )
