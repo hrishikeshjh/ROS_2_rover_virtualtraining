@@ -28,6 +28,7 @@ setup(
             'battery_dock_manager = rover_mission.battery_dock_manager:main',
             'person_detector = rover_mission.person_detector:main',
             'pointcloud_downsample = rover_mission.pointcloud_downsample:main',
+            'amcl_recovery = rover_mission.amcl_recovery:main',
         ],
     },
 )
