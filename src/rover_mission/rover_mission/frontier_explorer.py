@@ -152,18 +152,22 @@ def main(argv=None) -> int:
                 f'-> {len(frontiers)} frontiers'
             )
             target = select_best_frontier(frontiers, obs.robot_xy, blacklisted, min_distance=0.35)
-            if target is None:
-                # Retry once after a short wait in case slam_toolbox is mid-update.
-                if step == 1:
-                    spin_wait(3.0)
-                    m = obs.map_msg
-                    frontiers = find_frontiers(
-                        list(m.data), m.info.width, m.info.height, m.info.resolution,
-                        m.info.origin.position.x, m.info.origin.position.y,
-                        min_cells=max(3, args.min_cells - 2),
-                        obstacle_clearance_cells=max(1, args.obstacle_clearance_cells - 1),
-                    )
-                    target = select_best_frontier(frontiers, obs.robot_xy, blacklisted, min_distance=0.35)
+            if target is None and step == 1:
+                # Open-room symmetry breaker: a circular initial scan puts the single
+                # frontier ring's centroid on top of the robot. Wait briefly, relax
+                # clearance, and if still empty probe 1.8 m ahead to expand /map.
+                spin_wait(3.0)
+                m = obs.map_msg
+                frontiers = find_frontiers(
+                    list(m.data), m.info.width, m.info.height, m.info.resolution,
+                    m.info.origin.position.x, m.info.origin.position.y,
+                    min_cells=max(3, args.min_cells - 2),
+                    obstacle_clearance_cells=max(1, args.obstacle_clearance_cells - 1),
+                )
+                target = select_best_frontier(frontiers, obs.robot_xy, blacklisted, min_distance=0.35)
+                if target is None:
+                    nav.get_logger().info('Open-space ring centroid too close; probing +1.8 m east.')
+                    target = (obs.robot_xy[0] + 1.8, obs.robot_xy[1], 0)
             if target is None:
                 nav.get_logger().info(f'Exploration complete! No remaining reachable frontiers ({step - 1} steps).')
                 break

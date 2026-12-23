@@ -5,7 +5,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
 
 
@@ -17,6 +17,7 @@ def generate_launch_description():
     pkg_description = get_package_share_directory('rover_description')
 
     default_map = os.path.join(pkg_slam, 'maps', 'apartment_map.yaml')
+    warehouse_map = os.path.join(pkg_slam, 'maps', 'warehouse_map.yaml')
     default_rviz = os.path.join(pkg_description, 'rviz', 'nav_view.rviz')
 
     use_sim_time = LaunchConfiguration('use_sim_time')
@@ -25,6 +26,10 @@ def generate_launch_description():
     use_rviz = LaunchConfiguration('use_rviz')
     map_file = LaunchConfiguration('map')
     rviz_config = LaunchConfiguration('rviz_config')
+
+    resolved_map = PythonExpression([
+        "'", warehouse_map, "' if ('", map_file, "' == 'auto' and 'warehouse' in '", world, "') else ('", default_map, "' if '", map_file, "' == 'auto' else '", map_file, "')",
+    ])
 
     sim_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -51,7 +56,7 @@ def generate_launch_description():
         ),
         launch_arguments={
             'use_sim_time': use_sim_time,
-            'map': map_file,
+            'map': resolved_map,
         }.items(),
     )
 
@@ -88,8 +93,8 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             'map',
-            default_value=default_map,
-            description='Full path to saved occupancy grid map YAML',
+            default_value='auto',
+            description='Full path to saved occupancy grid map YAML, or auto per world',
         ),
         DeclareLaunchArgument(
             'rviz_config',
