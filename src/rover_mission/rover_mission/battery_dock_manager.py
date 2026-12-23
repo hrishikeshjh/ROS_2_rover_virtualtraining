@@ -30,10 +30,16 @@ class BatteryStateObserver(Node):
         self.status_pub = self.create_publisher(String, '/dock_status', 10)
 
     def _bat_cb(self, msg: BatteryState) -> None:
-        # Gazebo LinearBatteryPlugin reports percentage in [0.0, 1.0].
-        pct = float(msg.percentage)
-        if pct > 1.0:
-            pct /= 100.0
+        # Prefer charge / capacity when finite and valid to avoid negative/scaled percentage quirks.
+        cap = float(msg.capacity)
+        chg = float(msg.charge)
+        if cap > 0.0 and 0.0 <= chg <= cap * 1.05:
+            pct = min(1.0, max(0.0, chg / cap))
+        else:
+            pct = float(msg.percentage)
+            if pct > 1.0:
+                pct /= 100.0
+            pct = min(1.0, max(0.0, pct))
         self.soc = pct
         self.voltage = float(msg.voltage)
 
@@ -46,10 +52,11 @@ class BatteryStateObserver(Node):
 def parse_args(argv: List[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description='Monitor /battery_state and return to charging dock when low.')
     parser.add_argument('--low-threshold', type=float, default=0.20, help='SOC fraction trigger (0.0-1.0).')
-    # Charging dock pad sits 0.40 m east of the west-wall dock tower at gz (-5.80, -2.50).
-    parser.add_argument('--dock-x', type=float, default=-1.15, help='Dock pose X in map frame.')
+    # Charging dock tower front sits at gz (-5.76, -2.50) ~= map (-1.56, 0.0).
+    # Stand off 0.51 m east of tower face (outside inflation_radius=0.45 m) for clean Nav2 arrival.
+    parser.add_argument('--dock-x', type=float, default=-1.05, help='Dock pose X in map frame.')
     parser.add_argument('--dock-y', type=float, default=0.0, help='Dock pose Y in map frame.')
-    parser.add_argument('--dock-yaw', type=float, default=0.0, help='Dock pose yaw in map frame (rad).')
+    parser.add_argument('--dock-yaw', type=float, default=3.14159, help='Dock pose yaw in map frame (rad).')
     parser.add_argument('--timeout', type=float, default=45.0, help='Max wait for battery reading (s).')
     parser.add_argument('--use-sim-time', action=argparse.BooleanOptionalAction, default=True)
     return parser.parse_args(argv)

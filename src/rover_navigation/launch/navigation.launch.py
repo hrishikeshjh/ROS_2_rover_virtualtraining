@@ -117,7 +117,14 @@ def generate_launch_description():
             name='behavior_server',
             output='screen',
             parameters=[configured_params],
-            remappings=[('cmd_vel', '/cmd_vel')],
+            remappings=[('cmd_vel', 'cmd_vel_nav')],
+        ),
+        Node(
+            package='rover_mission',
+            executable='pointcloud_downsample',
+            name='pointcloud_downsample',
+            output='screen',
+            parameters=[{'use_sim_time': use_sim_time, 'stride': 8}],
         ),
         Node(
             package='nav2_bt_navigator',

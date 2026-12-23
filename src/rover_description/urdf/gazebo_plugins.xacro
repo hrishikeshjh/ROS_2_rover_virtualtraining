@@ -131,6 +131,7 @@
         <charging_time>0.25</charging_time>
         <power_load>18.0</power_load>
         <start_on_motion>false</start_on_motion>
+        <fix_issue_225>true</fix_issue_225>
       </plugin>
     </gazebo>
 

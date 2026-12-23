@@ -46,10 +46,23 @@ This project has taken a **long, iterative stretch of development** to bring fro
 
 ### Animated Simulation Runs
 
-| Live SLAM Mapping (4-Room Loop) | 10-Goal Autonomous Patrol (2 Laps) | Dynamic Obstacle Avoidance (3 Boxes) |
+| Live SLAM Mapping (4-Room Loop) | v3 Patrol (VoxelLayer + CM + Peds) | Dynamic Obstacle Avoidance (3 Boxes) |
 | :---: | :---: | :---: |
-| <img src="assets/slam_mapping.gif" alt="Live SLAM Mapping GIF" width="300"/> | <img src="assets/autonomous_patrol.gif" alt="Autonomous Patrol GIF" width="300"/> | <img src="assets/dynamic_avoidance.gif" alt="Dynamic Obstacle Avoidance GIF" width="300"/> |
-| Online async `slam_toolbox` mapping with loop closure across all 4 rooms (`239 × 199 @ 0.05 m/px`). | `MPPIController` + `SmacPlanner2D` hitting **10/10 goals (100%)** through 1.40 m doorways. | Live `ros_gz_sim` obstacles detected by `/scan` (red dots) and bypassed with **0 collisions**. |
+| <img src="assets/slam_mapping.gif" alt="Live SLAM Mapping GIF" width="300"/> | <img src="assets/pedestrian_patrol.gif" alt="v3 Pedestrian Patrol GIF" width="300"/> | <img src="assets/dynamic_avoidance.gif" alt="Dynamic Obstacle Avoidance GIF" width="300"/> |
+| Online async `slam_toolbox` mapping with loop closure across all 4 rooms (`239 × 199 @ 0.05 m/px`). | `MPPIController` + RGB-D `VoxelLayer` + `collision_monitor` hitting **5/5 goals (100%)** in `86.8 s`. | Live `ros_gz_sim` obstacles detected by `/scan` (red dots) and bypassed with **0 collisions**. |
+
+### v3 Autonomy, Multi-World & Physics Showcase
+
+| Autonomous Frontier Exploration | Warehouse World (`world:=warehouse`) | Living Room Charging Dock & Wheel-Slip Drift |
+| :---: | :---: | :---: |
+| <img src="assets/frontier_explored_map.png" alt="Frontier Explored Map" width="290"/> | <img src="assets/gazebo_warehouse_3d.png" alt="Warehouse World 3D Render" width="290"/> | <img src="assets/gazebo_charging_dock.png" alt="Charging Dock 3D Render" width="290"/> |
+| `frontier_explorer`: **6/6 frontiers**, 0 blacklisted, `1,615 → 38,895` free cells (`83.2%`). | Second test world with racks, pallets, lanes, bollards & freight crates (`gz sdf -k` valid). | `LinearBatteryPlugin` (`<fix_issue_225>true</fix_issue_225>`) + dock tower & emerald LED. |
+
+<div align="center">
+  <img src="assets/ekf_vs_odom_drift.png" alt="EKF vs Raw Odometry Drift Under WheelSlip" width="80%"/>
+  <br/>
+  <sub>Live oak (<code>mu=0.95</code>) → kitchen tile (<code>mu=0.62</code>) drift comparison: baseline DART (<code>final_dyaw=0.00°</code>) vs <code>gz-sim-wheel-slip-system</code> (<code>final_dyaw=3.00°</code>).</sub>
+</div>
 
 ### Live Front RGB-D Camera (Rover First-Person View)
 
@@ -99,13 +112,16 @@ All metrics below were measured live in **ROS 2 Jazzy + Gazebo Sim 8.16.0 (Harmo
 | Turn calibration (3 s @ `0.8 rad/s`, DART) | Minimal yaw drift | **`+0.0000 rad`** odom–IMU diff (`odom=2.320`, `imu=2.320`, LiDAR=`2.345 rad`) |
 | SLAM loop-closure quality | No double walls | **Pass** — crisp `239 × 199 @ 0.05 m/px` map |
 | Multi-room patrol (10 goals, 2 laps, v2 world) | ≥ 90% | **10/10 (100.0%)**, 0 retries, `179.6 s`, `54.75 m` total |
-| Patrol w/ 2 moving pedestrians (5 goals, 1 lap) | ≥ 90% | **5/5 (100.0%)**, 0 retries, `91.8 s`, `eff = 1.013`, `min_clr = 0.445 m` |
-| Front RGB-D camera (`/camera/*`) | Live RGB + Depth | **`640×360 rgb8` + `32FC1` depth** (`0.39–5.90 m`, `fx = 457.0`), 0 LiDAR occlusion |
+| v3 patrol (VoxelLayer + CM + 2 moving peds) | ≥ 90% | **5/5 (100.0%)**, 0 retries, `86.8 s`, `eff = 1.019`, `min_clr = 0.473 m` |
+| Autonomous frontier exploration | Reach frontiers & save | **6/6 reached**, 0 blacklisted, `1,615 → 38,895` free cells (`83.2%`), map saved |
+| Battery + auto-dock return (`battery_dock_manager`) | Dock cleanly | **Pass** — `98.1% / 12.46 V` → `RETURNING_TO_DOCK` → `DOCKED_CHARGING` (`7.8 s`) |
+| Wheel-slip EKF vs raw odom drift | Measure slip impact | Baseline `0.00°` final vs `WheelSlip` `3.00°` final across oak→tile transition |
+| Front RGB-D camera (`/camera/*`) | Live RGB + Depth + Points | **`640×360 rgb8` + `32FC1` depth + `/camera/points_nav` (80×45 strided)** |
 | Dynamic obstacle avoidance (3 boxes) | 3/3 pass, 0 collisions | **3/3 pass, 0 collisions** (`4,703` LiDAR hits on spawned boxes) |
-| Min obstacle clearance | ≥ 0.15 m | **`0.440 m`** (v2 patrol) / **`0.437 m`** (dynamic) |
-| Path efficiency (actual / planned) | ≤ 1.25 | **`1.013`** (all 10 v2 patrol goals) / **`1.040`** (3 dynamic runs) |
-| `rover_mission` unit tests | Pass | **5/5 pass** (`colcon test` & `pytest`) |
-| GitHub Actions CI | Green | Configured in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| Min obstacle clearance | ≥ 0.15 m | **`0.473 m`** (v3 patrol) / **`0.440 m`** (v2) / **`0.444 m`** (dynamic) |
+| Path efficiency (actual / planned) | ≤ 1.25 | **`1.019`** (v3) / **`1.013`** (v2) / **`1.040`** (3 dynamic runs) |
+| `rover_mission` unit tests | Pass | **8/8 pass** (`colcon test --python-testing pytest`) |
+| GitHub Actions CI | Green | Build, `check_urdf` (4 modes), `gz sdf -k` (2 worlds), pytest, headless smoke test |
 
 <sub>Note: v2 upgrades run on explicit **DART physics** (`dantzig` solver, `ode` collision detector, 1 kHz step), anisotropic rubber/hardwood contact parameters (`minDepth=0.001`, `maxVel=0.1`), dynamic IMU random-walk bias drift (MPU6050/BNO055-class), 7 seamless procedural PBR textures, cutaway walls with baseboards/door jambs/thresholds, multi-part furniture, and 3 rigid-body dynamic props (`static=false`).</sub>
 
@@ -241,6 +257,9 @@ ros2 launch rover_bringup autonomous.launch.py
 ros2 run rover_mission patrol_waypoints --laps 2 --output-prefix mission_metrics_run1
 ```
 
+> **Twist vs TwistStamped compatibility note:**
+> This repo standardizes on `geometry_msgs/msg/Twist` across ROS 2 Jazzy (`enable_stamped_cmd_vel: false` in `nav2_params.yaml`, `use_stamped_vel: false` in `rover_controllers.yaml`, `geometry_msgs/msg/Twist` in `gz_bridge.yaml`). On ROS 2 Kilted / Lyrical / Rolling (which default to `TwistStamped`), flip both flags to `true` and update `gz_bridge.yaml` accordingly.
+
 > **Coordinate origin note:** The rover spawns at Gazebo `(-4.2, -2.5, 0.01)`, `yaw = 0.0` (SW Living Room). When `slam_toolbox` starts from that pose, `map (0.0, 0.0, 0.0)` maps to Gazebo `(-4.2, -2.5, 0.0)`. Both `amcl.initial_pose` and `config/waypoints.yaml` follow that convention.
 
 ---
@@ -256,6 +275,8 @@ ros2 run rover_mission patrol_waypoints --laps 2 --output-prefix mission_metrics
 | **Mission metrics** | Stale `0.10–0.12 m` tail `/plan` arrived right after `start_goal()`, skewing aggregate path efficiency. | Updated `MissionTracker.record_plan()` to keep the longest active plan per goal (+ unit regression test). |
 | **Build & test runner** | CMake `< 3.10` warning, deprecated `tests_require`, and `colcon test` discovering 0 tests without `test/__init__.py`. | Bumped CMake min to `3.10`, removed `tests_require`, added `test/__init__.py`, passed `--python-testing pytest` in CI/Docker. |
 | **Dynamic obstacle harness** | `ros_gz_sim create` overrides SDF `<pose>` with default `0,0,0` when `-x/-y/-z` are omitted. | Always pass `-world`, `-x`, `-y`, `-z` and assert `box_lidar_hits > 0`. |
+| **Gazebo `LinearBatteryPlugin`** | Without `<fix_issue_225>true</fix_issue_225>`, `percentage` went negative (`-5.48e-06`) after `0.02 Ah` drain and zeroed `JointVelocityCmd`, freezing both wheels. | Added `<fix_issue_225>true</fix_issue_225>` in `gazebo_plugins.xacro` and computed SOC from `charge / capacity` in `battery_dock_manager.py`. |
+| **`VoxelLayer` + `collision_monitor`** | Raw `640×360` `PointCloud2` (`230k` pts @ 10 Hz) overloaded `VoxelLayer` raytracing, and `behavior_server` fought `collision_monitor` on `/cmd_vel`. | Added strided numpy `pointcloud_downsample` (`80×45` → `/camera/points_nav`) and routed `behavior_server` through `cmd_vel_nav`. |
 
 ---
 
