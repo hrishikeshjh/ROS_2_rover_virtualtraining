@@ -25,6 +25,7 @@ def generate_launch_description():
     headless = LaunchConfiguration('headless')
     use_rviz = LaunchConfiguration('use_rviz')
     enable_person_detector = LaunchConfiguration('enable_person_detector')
+    use_costmap_filters = LaunchConfiguration('use_costmap_filters')
     map_file = LaunchConfiguration('map')
     rviz_config = LaunchConfiguration('rviz_config')
 
@@ -51,6 +52,13 @@ def generate_launch_description():
         launch_arguments={'use_sim_time': use_sim_time}.items(),
     )
 
+    default_nav_params = os.path.join(pkg_navigation, 'config', 'nav2_params.yaml')
+    filter_nav_params = os.path.join(pkg_navigation, 'config', 'nav2_params_filters.yaml')
+
+    resolved_nav_params = PythonExpression([
+        "'", filter_nav_params, "' if '", use_costmap_filters, "'.lower() == 'true' else '", default_nav_params, "'",
+    ])
+
     navigation_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(pkg_navigation, 'launch', 'navigation.launch.py')
@@ -58,7 +66,16 @@ def generate_launch_description():
         launch_arguments={
             'use_sim_time': use_sim_time,
             'map': resolved_map,
+            'params_file': resolved_nav_params,
         }.items(),
+    )
+
+    costmap_filters_launch = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(pkg_navigation, 'launch', 'costmap_filters.launch.py')
+        ),
+        condition=IfCondition(use_costmap_filters),
+        launch_arguments={'use_sim_time': use_sim_time}.items(),
     )
 
     person_detector_node = Node(
@@ -102,6 +119,11 @@ def generate_launch_description():
             description='Launch RViz2 visualization',
         ),
         DeclareLaunchArgument(
+            'use_costmap_filters',
+            default_value='false',
+            description='Enable Nav2 KeepoutFilter and SpeedFilter mask servers',
+        ),
+        DeclareLaunchArgument(
             'enable_person_detector',
             default_value='true',
             description='Enable clothing-agnostic person detector + Nav2 /speed_limit gating',
@@ -119,6 +141,7 @@ def generate_launch_description():
         sim_launch,
         localization_launch,
         navigation_launch,
+        costmap_filters_launch,
         person_detector_node,
         rviz_node,
     ])
