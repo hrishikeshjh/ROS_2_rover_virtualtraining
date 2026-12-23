@@ -1,0 +1,40 @@
+# Patrol waypoints for warehouse.sdf in the `map` frame.
+# Rover spawns at Gazebo (-6.5, -4.5, yaw=0.0), so map (0.0, 0.0) == gz (-6.5, -4.5).
+
+frame_id: map
+
+initial_pose:
+  x: 0.0
+  y: 0.0
+  yaw: 0.0
+
+waypoints:
+  - name: west_aisle          # gz (-6.5, -1.0)
+    x: 0.0
+    y: 3.5
+    yaw: 0.0
+
+  - name: central_hub_south   # gz ( 0.0, -1.0), clears freight_crate_1 at gz(0,0)
+    x: 6.5
+    y: 3.5
+    yaw: 0.0
+
+  - name: east_loading_bay    # gz ( 5.8, -0.9), clears freight_crate_2 at gz(7.4,0)
+    x: 12.3
+    y: 3.6
+    yaw: 1.5708
+
+  - name: north_east_aisle    # gz ( 6.5,  5.2)
+    x: 13.0
+    y: 9.7
+    yaw: 3.1416
+
+  - name: north_west_aisle    # gz (-6.5,  5.2)
+    x: 0.0
+    y: 9.7
+    yaw: -1.5708
+
+  - name: sw_spawn_home       # gz (-6.5, -4.5)
+    x: 0.0
+    y: 0.0
+    yaw: 0.0

@@ -44,6 +44,12 @@ def generate_launch_description():
     world_name = PythonExpression([
         "'warehouse' if 'warehouse' in '", resolved_world, "' else 'indoor_apartment'",
     ])
+    resolved_x = PythonExpression([
+        "'-6.5' if ('", x_pose, "' == 'auto' and 'warehouse' in '", resolved_world, "') else ('-4.2' if '", x_pose, "' == 'auto' else '", x_pose, "')",
+    ])
+    resolved_y = PythonExpression([
+        "'-4.5' if ('", y_pose, "' == 'auto' and 'warehouse' in '", resolved_world, "') else ('-2.5' if '", y_pose, "' == 'auto' else '", y_pose, "')",
+    ])
     publish_odom_tf = PythonExpression(
         ["'false' if '", use_ekf_tf, "'.lower() == 'true' else 'true'"]
     )
@@ -106,8 +112,8 @@ def generate_launch_description():
             default_value='true',
             description='Use simulation (/clock) time',
         ),
-        DeclareLaunchArgument('x_pose', default_value='-4.2', description='Initial spawn X (m)'),
-        DeclareLaunchArgument('y_pose', default_value='-2.5', description='Initial spawn Y (m)'),
+        DeclareLaunchArgument('x_pose', default_value='auto', description='Initial spawn X (m) or auto per world'),
+        DeclareLaunchArgument('y_pose', default_value='auto', description='Initial spawn Y (m) or auto per world'),
         DeclareLaunchArgument('z_pose', default_value='0.01', description='Initial spawn Z (m)'),
         DeclareLaunchArgument('yaw_pose', default_value='0.0', description='Initial spawn yaw (rad)'),
         gz_sim,
@@ -130,8 +136,8 @@ def generate_launch_description():
                 '-world', world_name,
                 '-name', 'slam_rover',
                 '-topic', 'robot_description',
-                '-x', x_pose,
-                '-y', y_pose,
+                '-x', resolved_x,
+                '-y', resolved_y,
                 '-z', z_pose,
                 '-Y', yaw_pose,
             ],
