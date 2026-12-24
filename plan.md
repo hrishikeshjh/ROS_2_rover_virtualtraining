@@ -437,3 +437,25 @@ git push origin main
 | `fix/ci-docker-and-cleanups` | Add missing Python deps (`aiohttp`, `matplotlib`, `numpy`, `pillow`) to CI/Docker; extend CI to all 5 Xacro modes + `low_clutter_box.sdf` + `/battery_state` + `/ground_truth/odom`; silence aiohttp deprecation warnings; add `--keep-nav2-active` to `patrol_waypoints` | `rover_mission` 25/25 pytest, valid YAML |
 | `feat/warehouse-keepout-and-dock` | AprilTag 36h11 ID 1 warehouse charging dock in `warehouse.sdf`; `warehouse_keepout` + `warehouse_speed` masks auto-selected in `autonomous.launch.py`; `assets/warehouse_filter_zones.png` | `gz sdf -k` valid; live warehouse filters: `+4,519` lethal keepout cells, `SpeedFilter` `(1, 100, -1)` |
 | `feat/launch-all-in-one-demo` | `full_autonomy.launch.py` one-command v4 stack; `warehouse_rooms.yaml` + `semantic_map_server --rooms`; dashboard and dual-rover live visuals | `rover_mission` 26/26 pytest; live apartment + warehouse stack verification, dashboard screenshot, multi-robot trajectory capture |
+
+---
+
+## 11. Phase 11 — v5 Sim-to-Real & Field Readiness Roadmap
+
+This phase moves `ros2-slam-rover` from "feature-complete simulation" toward **field-deployable hardware parity** and **repeatable regression verification**. As in Phase 10, every step ships on its own feature branch, is verified locally (unit + live where applicable), merges `--no-ff` into `main`, and is pushed immediately.
+
+| Step | Branch | Feature Scope | Verification & Artifacts |
+|---|---|---|---|
+| 0 | `docs/v5-roadmap-plan` | Document Phase 11 roadmap and exit criteria | Diff check, merged & pushed |
+| 1 | `feat/live-verification-harness` | Check in `tools/run_with_sim.py` + `tools/live_verify.py` so live headless regressions (apartment stack, warehouse stack, multi-robot isolation) are one command and CI-ready | Live `python3 tools/live_verify.py apartment_stack` / `warehouse_stack` / `multirobot` all pass; `--json` report |
+| 2 | `feat/fleet-task-allocation` | Upgrade `fleet_dispatcher` from status-only to waypoint task dispatcher: JSON `/fleet_task` input, closest-idle-rover assignment, proportional heading controller, separation guard, `/fleet_status` telemetry | Unit tests + live two-rover task execution (both rovers drive assigned goals, separation kept) |
+| 3 | `feat/esp32-firmware-build` | Compile `firmware/esp32_rover` with PlatformIO; extract pure `rover_kinematics.h` (wheel mixing, tick→pose integration, watchdog, battery SoC); add host-side C++ unit tests + CI step | `pio run` succeeds; host g++ tests pass; CI runs kin tests |
+| 4 | `feat/ros2-control-live` | Separate `ros2-control-env` Pixi manifest with `gz_ros2_control`; spawn `joint_state_broadcaster` + `diff_drive_controller` in sim launch under `use_ros2_control:=true`; fix controller YAML / URDF | Live `use_ros2_control:=true` run: `/joint_states`, `/odom`, wheel motion, EKF + Nav2 compatible |
+| 5 | `feat/hardware-bringup-launch` | Real-robot bringup launch (`hardware.launch.py`) with `use_sim_time:=false`: robot_state_publisher, EKF, optional micro-ROS agent, Nav2, mission nodes, dashboard, with zero Gazebo dependencies | `--show-args` parse check + unit test that no gz/bridge nodes are included; hardware README updated |
+| 6 | `docs/v5-final-visuals` | Final README/docs pass, v5 visual & metrics table, cleanup | Docs check, clean `main`, pushed |
+
+### v5 Exit Criteria
+- A new contributor can run `python3 tools/live_verify.py all` and see deterministic pass/fail with artifact paths.
+- `use_ros2_control:=true` is validated live (not just `check_urdf`).
+- ESP32 firmware compiles and its kinematic/watchdog math is unit-tested on the host.
+- A real hardware robot can be launched with the exact same autonomy stack via `hardware.launch.py` and `use_sim_time:=false`.
