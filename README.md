@@ -155,6 +155,7 @@ All metrics below were measured live in **ROS 2 Jazzy + Gazebo Sim 8.16.0 (Harmo
 | Warehouse semantic rooms | Aliases + markers | **Pass** — 6 named warehouse zones, 12 RViz markers, multi-stop text command parsed |
 | One-command full autonomy (`full_autonomy.launch.py`) | All v4 nodes up | **Pass** — apartment: `PATROL`, `5.43 m` moved, 10 markers, dashboard HTTP OK; warehouse: 12 markers, `warehouse_waypoints.yaml`, dock `-1.75 m`, tag `1`, `max_patrol_goals=6` |
 | Live verification harness (`tools/live_verify.py`) | Checked-in live tests | **Pass** — `apartment_stack` (10 markers, dashboard API/map/command), `warehouse_stack` (12 markers), `multirobot` (`rover_1` 0.68 m, `rover_2` 0.00 m then 0.43 m own command) |
+| Fleet task dispatcher (`fleet_dispatcher`) | Assign + drive + separate | **Pass** — `r1_lane` + `r2_lane` completed (`rover_1` 2.79 m, `rover_2` 2.78 m; goal err ≤ 0.22 m), `min_separation = 15.19 m`, `always_safe = true`, 37 `/fleet_status` msgs |
 | ESP32 `micro-ROS` scaffold (`firmware/esp32_rover`) | Contract parity | Added (`platformio.ini`, `rover_config.h`, `main.cpp`, `README.md`) |
 | GitHub Actions CI | Green | Build, `check_urdf` (5 modes), `gz sdf -k` (3 SDFs), pytest (`26/26`), headless smoke test |
 
@@ -304,9 +305,11 @@ ros2 run rover_mission mission_executive
 ros2 run rover_mission semantic_map_server
 ros2 run rover_mission web_dashboard --host 127.0.0.1 --port 8080
 
-# 10. Dual namespaced rovers in warehouse.sdf + fleet dispatcher
+# 10. Dual namespaced rovers in warehouse.sdf + fleet task dispatcher
 ros2 launch rover_bringup multirobot_warehouse.launch.py
-ros2 run rover_mission fleet_dispatcher
+ros2 run rover_mission fleet_dispatcher   # subscribes /fleet_task JSON, drives /rover_X/cmd_vel
+ros2 topic pub --once /fleet_task std_msgs/msg/String "{data: '{\"x\": 0.0, \"y\": 3.5}'}"
+# Task JSON accepts {"tasks": [...]} or a list; default world frame; add "rover" and "frame": "local" to pin
 
 # 11. Ground-truth ATE/RPE benchmark under WheelSlip
 ros2 run rover_mission ate_rpe_benchmark --plot-out assets/ate_rpe_benchmark.png
@@ -328,6 +331,7 @@ Checked-in, headless regression scenarios — each launches the real Gazebo + RO
 python3 tools/live_verify.py apartment_stack   # full_autonomy apartment: PATROL, move, markers, camera, battery, dashboard
 python3 tools/live_verify.py warehouse_stack   # full_autonomy warehouse: 12 semantic markers, PATROL, dashboard
 python3 tools/live_verify.py multirobot        # namespaced dual-rover isolation + bidirectional /rover_*/cmd_vel
+python3 tools/live_verify.py fleet             # JSON /fleet_task dispatch to both rovers + separation telemetry
 python3 tools/live_verify.py all --report-dir artifacts
 ```
 

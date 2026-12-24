@@ -17,6 +17,8 @@ Scenarios:
                      PATROL movement, dashboard
     multirobot       multirobot_warehouse.launch.py: isolated /rover_1/* and /rover_2/* topics;
                      drives rover_1 via /rover_1/cmd_vel and checks rover_2 stays still
+    fleet            multirobot + fleet_dispatcher: dispatches JSON tasks to both rovers and
+                     checks goal completion, goal error, and separation safety telemetry
 """
 import argparse
 import json
@@ -299,7 +301,121 @@ def verify_multirobot(log_path: Path) -> dict:
     return result
 
 
-SCENARIOS = ("apartment_stack", "warehouse_stack", "multirobot")
+def verify_fleet(log_path: Path) -> dict:
+    import rclpy
+    from rclpy.node import Node
+    from nav_msgs.msg import Odometry
+    from std_msgs.msg import String
+
+    env = os.environ.copy()
+    sim_proc, sim_logf = start_launch(
+        "ros2 launch rover_bringup multirobot_warehouse.launch.py headless:=true",
+        log_path,
+        env,
+    )
+    fleet_log = log_path.with_name(log_path.stem + "_fleet.log")
+    fleet_proc, fleet_logf = start_launch(
+        "ros2 run rover_mission fleet_dispatcher",
+        fleet_log,
+        env,
+    )
+    result = {"scenario": "fleet", "passed": False, "log": str(log_path), "fleet_log": str(fleet_log)}
+    rclpy.init()
+    node = Node("live_verify_fleet")
+    pub = node.create_publisher(String, "/fleet_task", 10)
+    odom = {"rover_1": None, "rover_2": None}
+    statuses = []
+    try:
+        for name in ("rover_1", "rover_2"):
+            def _mk(n):
+                def _cb(m: Odometry):
+                    p = m.pose.pose.position
+                    odom[n] = (float(p.x), float(p.y))
+                return _cb
+            node.create_subscription(Odometry, f"/{name}/odom", _mk(name), 10)
+        node.create_subscription(
+            String,
+            "/fleet_status",
+            lambda m: statuses.append(json.loads(m.data)),
+            10,
+        )
+
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < 45.0:
+            rclpy.spin_once(node, timeout_sec=0.05)
+            if all(v is not None for v in odom.values()) and statuses:
+                break
+        if any(v is None for v in odom.values()):
+            result["error"] = "multirobot odometry unavailable"
+            return result
+
+        def _is_healthy():
+            # Wait for both rovers and the dispatcher to be alive (status telemetry).
+            return len(statuses) >= 2 and all(v is not None for v in odom.values())
+
+        while time.monotonic() - t0 < 55.0 and not _is_healthy():
+            rclpy.spin_once(node, timeout_sec=0.05)
+        payload = {
+            "tasks": [
+                {"id": "r1_lane", "rover": "rover_1", "frame": "local", "x": 3.0, "y": 0.0},
+                {"id": "r2_lane", "rover": "rover_2", "frame": "local", "x": -3.0, "y": 0.0},
+            ]
+        }
+        task_msg = String()
+        task_msg.data = json.dumps(payload)
+        for _ in range(5):
+            pub.publish(task_msg)
+            rclpy.spin_once(node, timeout_sec=0.1)
+
+        deadline = time.monotonic() + 50.0
+        while time.monotonic() < deadline:
+            rclpy.spin_once(node, timeout_sec=0.05)
+            if statuses:
+                done_ids = {c.get("task_id") for c in statuses[-1].get("completed", [])}
+                if {"r1_lane", "r2_lane"}.issubset(done_ids):
+                    break
+
+        final = statuses[-1] if statuses else {}
+        done_ids = sorted({c.get("task_id") for s in statuses for c in s.get("completed", [])})
+        seps = [s["min_separation_m"] for s in statuses if s.get("min_separation_m") is not None]
+        all_safe = all(bool(s.get("safe")) for s in statuses)
+        final_odom = dict(odom)
+        result.update({
+            "status_msgs": len(statuses),
+            "completed_tasks": done_ids,
+            "min_separation_m": round(min(seps), 3) if seps else None,
+            "always_safe": all_safe,
+            "rover_1_final_odom": [round(v, 3) for v in final_odom["rover_1"]] if final_odom["rover_1"] else None,
+            "rover_2_final_odom": [round(v, 3) for v in final_odom["rover_2"]] if final_odom["rover_2"] else None,
+        })
+        err1 = math.hypot(final_odom["rover_1"][0] - 3.0, final_odom["rover_1"][1]) if final_odom["rover_1"] else 99.0
+        err2 = math.hypot(final_odom["rover_2"][0] + 3.0, final_odom["rover_2"][1]) if final_odom["rover_2"] else 99.0
+        result["goal_errors_m"] = {"rover_1": round(err1, 3), "rover_2": round(err2, 3)}
+        checks = [
+            {"r1_lane", "r2_lane"}.issubset(set(done_ids)),
+            all_safe,
+            bool(seps) and min(seps) > 0.85,
+            err1 < 0.35 and err2 < 0.35,
+        ]
+        result["passed"] = all(checks)
+        if not result["passed"]:
+            result["failed_checks"] = [i for i, ok in enumerate(checks) if not ok]
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+        kill_group(fleet_proc.pid)
+        kill_group(sim_proc.pid)
+        for proc, logf in ((fleet_proc, fleet_logf), (sim_proc, sim_logf)):
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
+            logf.close()
+    return result
+
+
+SCENARIOS = ("apartment_stack", "warehouse_stack", "multirobot", "fleet")
 
 
 def run_scenario(name: str, report_dir: Path) -> dict:
@@ -311,6 +427,8 @@ def run_scenario(name: str, report_dir: Path) -> dict:
         res = verify_stack("warehouse", 8092, 12, log_path)
     elif name == "multirobot":
         res = verify_multirobot(log_path)
+    elif name == "fleet":
+        res = verify_fleet(log_path)
     else:
         raise ValueError(f"Unknown scenario: {name}")
     out = report_dir / f"live_verify_{name}.json"
