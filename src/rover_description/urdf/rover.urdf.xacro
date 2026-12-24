@@ -7,6 +7,10 @@
   <xacro:arg name="enable_wheel_slip" default="false"/>
   <!-- Set use_ros2_control:=true to swap Gazebo DiffDrive for gz_ros2_control -->
   <xacro:arg name="use_ros2_control" default="false"/>
+  <!-- Optional namespace/frame prefixes for multi-robot simulation (e.g. /rover_1, rover_1/) -->
+  <xacro:arg name="topic_prefix" default=""/>
+  <xacro:arg name="frame_prefix" default=""/>
+  <xacro:arg name="enable_camera" default="true"/>
 
   <xacro:include filename="$(find rover_description)/urdf/inertial_macros.xacro"/>
   <xacro:include filename="$(find rover_description)/urdf/rover_core.xacro"/>
@@ -16,6 +20,9 @@
   <xacro:rover_gazebo_plugins
     publish_odom_tf="$(arg publish_odom_tf)"
     enable_wheel_slip="$(arg enable_wheel_slip)"
-    use_ros2_control="$(arg use_ros2_control)"/>
+    use_ros2_control="$(arg use_ros2_control)"
+    topic_prefix="$(arg topic_prefix)"
+    frame_prefix="$(arg frame_prefix)"
+    enable_camera="$(arg enable_camera)"/>
 
 </robot>

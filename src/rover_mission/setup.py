@@ -34,6 +34,7 @@ setup(
             'semantic_map_server = rover_mission.semantic_map_server:main',
             'ate_rpe_benchmark = rover_mission.ate_rpe_benchmark:main',
             'web_dashboard = rover_mission.web_dashboard:main',
+            'fleet_dispatcher = rover_mission.fleet_dispatcher:main',
         ],
     },
 )
