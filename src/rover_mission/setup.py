@@ -32,6 +32,7 @@ setup(
             'apriltag_docking = rover_mission.apriltag_docking:main',
             'mission_executive = rover_mission.mission_executive:main',
             'semantic_map_server = rover_mission.semantic_map_server:main',
+            'ate_rpe_benchmark = rover_mission.ate_rpe_benchmark:main',
         ],
     },
 )
