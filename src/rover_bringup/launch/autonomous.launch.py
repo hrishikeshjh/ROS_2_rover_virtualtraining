@@ -70,12 +70,28 @@ def generate_launch_description():
         }.items(),
     )
 
+    apt_keepout = os.path.join(pkg_slam, 'maps', 'apartment_keepout.yaml')
+    apt_speed = os.path.join(pkg_slam, 'maps', 'apartment_speed.yaml')
+    wh_keepout = os.path.join(pkg_slam, 'maps', 'warehouse_keepout.yaml')
+    wh_speed = os.path.join(pkg_slam, 'maps', 'warehouse_speed.yaml')
+
+    resolved_keepout = PythonExpression([
+        "'", wh_keepout, "' if 'warehouse' in '", world, "' else '", apt_keepout, "'",
+    ])
+    resolved_speed = PythonExpression([
+        "'", wh_speed, "' if 'warehouse' in '", world, "' else '", apt_speed, "'",
+    ])
+
     costmap_filters_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(pkg_navigation, 'launch', 'costmap_filters.launch.py')
         ),
         condition=IfCondition(use_costmap_filters),
-        launch_arguments={'use_sim_time': use_sim_time}.items(),
+        launch_arguments={
+            'use_sim_time': use_sim_time,
+            'keepout_mask': resolved_keepout,
+            'speed_mask': resolved_speed,
+        }.items(),
     )
 
     person_detector_node = Node(
