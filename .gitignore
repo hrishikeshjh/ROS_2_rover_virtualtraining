@@ -25,3 +25,6 @@ mission_metrics_*.json
 mission_metrics_*.csv
 frames_*.pdf
 frames_*.gv
+
+# Live verification default report directory
+artifacts/

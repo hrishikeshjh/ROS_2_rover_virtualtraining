@@ -154,6 +154,7 @@ All metrics below were measured live in **ROS 2 Jazzy + Gazebo Sim 8.16.0 (Harmo
 | Warehouse costmap filters (`world:=warehouse`) | Auto-selected masks | **Pass** — `+4,519` lethal keepout cells, `SpeedFilter` `(1, 100, -1)` |
 | Warehouse semantic rooms | Aliases + markers | **Pass** — 6 named warehouse zones, 12 RViz markers, multi-stop text command parsed |
 | One-command full autonomy (`full_autonomy.launch.py`) | All v4 nodes up | **Pass** — apartment: `PATROL`, `5.43 m` moved, 10 markers, dashboard HTTP OK; warehouse: 12 markers, `warehouse_waypoints.yaml`, dock `-1.75 m`, tag `1`, `max_patrol_goals=6` |
+| Live verification harness (`tools/live_verify.py`) | Checked-in live tests | **Pass** — `apartment_stack` (10 markers, dashboard API/map/command), `warehouse_stack` (12 markers), `multirobot` (`rover_1` 0.68 m, `rover_2` 0.00 m then 0.43 m own command) |
 | ESP32 `micro-ROS` scaffold (`firmware/esp32_rover`) | Contract parity | Added (`platformio.ini`, `rover_config.h`, `main.cpp`, `README.md`) |
 | GitHub Actions CI | Green | Build, `check_urdf` (5 modes), `gz sdf -k` (3 SDFs), pytest (`26/26`), headless smoke test |
 
@@ -318,6 +319,19 @@ ros2 launch rover_bringup full_autonomy.launch.py world:=warehouse  # auto: map,
 # Optional full-stack toggles
 ros2 launch rover_bringup full_autonomy.launch.py enable_mission:=false enable_dashboard:=false
 ```
+
+### Live Verification Harness (`tools/`)
+
+Checked-in, headless regression scenarios — each launches the real Gazebo + ROS 2 stack, asserts live telemetry/HTTP behavior, writes a JSON report + log under `artifacts/`, and tears down the full process group (no orphaned `gz sim`):
+
+```bash
+python3 tools/live_verify.py apartment_stack   # full_autonomy apartment: PATROL, move, markers, camera, battery, dashboard
+python3 tools/live_verify.py warehouse_stack   # full_autonomy warehouse: 12 semantic markers, PATROL, dashboard
+python3 tools/live_verify.py multirobot        # namespaced dual-rover isolation + bidirectional /rover_*/cmd_vel
+python3 tools/live_verify.py all --report-dir artifacts
+```
+
+For custom scripts, `tools/run_with_sim.py` runs JSON-specified background launches and foreground steps with the same process-group cleanup.
 
 > **Twist vs TwistStamped compatibility note:**
 > This repo standardizes on `geometry_msgs/msg/Twist` across ROS 2 Jazzy (`enable_stamped_cmd_vel: false` in `nav2_params.yaml`, `use_stamped_vel: false` in `rover_controllers.yaml`, `geometry_msgs/msg/Twist` in `gz_bridge.yaml`). On ROS 2 Kilted / Lyrical / Rolling (which default to `TwistStamped`), flip both flags to `true` and update `gz_bridge.yaml` accordingly.
