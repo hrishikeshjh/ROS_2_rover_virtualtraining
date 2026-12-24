@@ -1,3 +1,8 @@
+# Copyright 2026 Hrishikesh Jha
+#
+# Use of this source code is governed by an MIT-style
+# license that can be found in the LICENSE file or at
+# https://opensource.org/licenses/MIT.
 """One-command v4 full autonomy demo: Gazebo + EKF + Nav2 + filters + mission + dashboard."""
 
 import os

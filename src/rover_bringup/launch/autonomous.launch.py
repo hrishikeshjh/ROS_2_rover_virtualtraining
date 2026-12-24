@@ -1,3 +1,8 @@
+# Copyright 2026 Hrishikesh Jha
+#
+# Use of this source code is governed by an MIT-style
+# license that can be found in the LICENSE file or at
+# https://opensource.org/licenses/MIT.
 import os
 
 from ament_index_python.packages import get_package_share_directory
@@ -31,7 +36,9 @@ def generate_launch_description():
     rviz_config = LaunchConfiguration('rviz_config')
 
     resolved_map = PythonExpression([
-        "'", warehouse_map, "' if ('", map_file, "' == 'auto' and 'warehouse' in '", world, "') else ('", default_map, "' if '", map_file, "' == 'auto' else '", map_file, "')",
+        "'", warehouse_map, "' if ('", map_file, "' == 'auto' and 'warehouse' in '",
+        world, "') else ('", default_map, "' if '", map_file, "' == 'auto' else '",
+        map_file, "')",
     ])
 
     sim_launch = IncludeLaunchDescription(
@@ -58,7 +65,8 @@ def generate_launch_description():
     filter_nav_params = os.path.join(pkg_navigation, 'config', 'nav2_params_filters.yaml')
 
     resolved_nav_params = PythonExpression([
-        "'", filter_nav_params, "' if '", use_costmap_filters, "'.lower() == 'true' else '", default_nav_params, "'",
+        "'", filter_nav_params, "' if '", use_costmap_filters,
+        "'.lower() == 'true' else '", default_nav_params, "'",
     ])
 
     navigation_launch = IncludeLaunchDescription(

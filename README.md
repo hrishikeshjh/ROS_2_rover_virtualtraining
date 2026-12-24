@@ -245,7 +245,7 @@ ros2_rover_virtualtraining/
     ├── rover_navigation/     # Nav2 params (AMCL, Smac2D, MPPI) & lifecycle launch
     ├── rover_mission/        # Patrol/fleet/mission nodes, semantic map, dashboard, tests
     ├── rover_control/        # ros2_control YAML + Twist/TwistStamped + odom relay
-    └── rover_bringup/        # Top-level mapping, autonomous & full-autonomy launch files
+    └── rover_bringup/        # Top-level mapping, autonomous, full-autonomy & hardware launch files
 ```
 
 ---
@@ -372,16 +372,42 @@ For custom scripts, `tools/run_with_sim.py` runs JSON-specified background launc
 
 ---
 
-## 🔌 Future Hardware Upgrade Path
+## 🔌 Hardware Bring-Up (Sim-to-Real)
 
-Because every autonomy package speaks only the ROS 2 topic/TF contract above, moving to real hardware only replaces `rover_gazebo`:
+Because every autonomy package speaks only the ROS 2 topic/TF contract above, moving to real hardware replaces only `rover_gazebo`. The real-robot bring-up launch starts the **same autonomy stack** with `use_sim_time:=false` and **no Gazebo/bridge nodes**:
+
+```bash
+ros2 launch rover_bringup hardware.launch.py
+# optional: launch the ESP32 micro-ROS serial agent from the same launch
+ros2 launch rover_bringup hardware.launch.py enable_microros_agent:=true micro_ros_device:=/dev/ttyUSB0
+# inspect every launch argument
+ros2 launch rover_bringup hardware.launch.py --show-args
+```
 
 | Simulation Component | Physical Hardware Equivalent |
 |---|---|
-| `gz-sim-diff-drive-system` | ESP32 motor controller + quadrature encoders + PID (`micro-ROS` / serial bridge) |
-| Gazebo `gpu_lidar` | RPLIDAR A1/A2/C1 or LD06 (`rplidar_ros` / `ldlidar_stl_ros2`) |
-| Gazebo `imu` | MPU6050 / BNO055 on ESP32 or Raspberry Pi I2C |
-| `/clock` (`use_sim_time: true`) | System wall clock (`use_sim_time: false`, pass `--no-use-sim-time` to `patrol_waypoints`) |
+| `gz-sim-diff-drive-system` | ESP32 motor controller + quadrature encoders + watchdog (`firmware/esp32_rover`, `micro-ROS` serial bridge) |
+| Gazebo `gpu_lidar` | RPLIDAR A1/A2/C1 or LD06 (`rplidar_ros` / `ldlidar_stl_ros2`) publishing `/scan` on `lidar_link` |
+| Gazebo `imu` | MPU6050 / BNO055 on ESP32 or Raspberry Pi I2C publishing `/imu` on `imu_link` |
+| Gazebo DiffDrive `/odom` | ESP32 quadrature odometry on `/odom`; EKF publishes `odom → base_footprint` TF |
+| `/clock` (`use_sim_time: true`) | System wall clock (`use_sim_time: false`) |
+
+What `hardware.launch.py` starts:
+
+- `robot_state_publisher` from `rover.urdf.xacro` (plus optional `micro_ros_agent` serial bridge)
+- EKF localization (`/odom` + `/imu` → `/odometry/filtered`, `odom → base_footprint` TF)
+- Nav2 (`map_server`, AMCL, planner/controller, collision monitor, ...)
+- `mission_executive`, `semantic_map_server`, `amcl_recovery`, `web_dashboard` (`http://127.0.0.1:8080`)
+- Optional `person_detector` (when a camera publishes `/camera/image`) and Nav2 `KeepoutFilter`/`SpeedFilter`
+
+Bring-up checklist on the robot (Raspberry Pi + ESP32):
+
+1. Flash `firmware/esp32_rover` (`./firmware/esp32_rover/README.md`), then start `micro_ros_agent` or pass `enable_microros_agent:=true`.
+2. Start the LiDAR driver so `/scan` is published with `frame_id: lidar_link` (and camera driver if used).
+3. Confirm `/scan`, `/imu`, `/odom`, `/joint_states`, `/battery_state` and `/tf` are live, then launch `hardware.launch.py`.
+4. For a warehouse map, override `map:=.../warehouse_map.yaml`, `waypoints:=.../warehouse_waypoints.yaml`, `semantic_rooms:=.../warehouse_rooms.yaml` and enable `use_costmap_filters:=true` with warehouse masks.
+
+The launch is covered by unit tests in `src/rover_bringup/test/test_hardware_launch.py` asserting wall-clock defaults and that no `ros_gz_*` / bridge nodes are included.
 
 ---
 

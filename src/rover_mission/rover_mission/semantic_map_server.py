@@ -95,6 +95,12 @@ def parse_args(argv: List[str]) -> argparse.Namespace:
         default=default_cfg,
         help='Semantic room/location YAML file (defaults to indoor apartment rooms).',
     )
+    parser.add_argument(
+        '--use-sim-time',
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help='Use simulation (/clock) time (pass --no-use-sim-time on real hardware).',
+    )
     return parser.parse_args(argv)
 
 
@@ -103,8 +109,13 @@ def main(args=None) -> None:
     parsed = parse_args(rclpy.utilities.remove_ros_args(args=raw))
     rclpy.init(args=raw)
     node = SemanticMapNode(parsed.rooms)
+    node.set_parameters([
+        rclpy.parameter.Parameter('use_sim_time', rclpy.Parameter.Type.BOOL, parsed.use_sim_time)
+    ])
     nav = BasicNavigator()
-    nav.set_parameters([rclpy.parameter.Parameter('use_sim_time', rclpy.Parameter.Type.BOOL, True)])
+    nav.set_parameters([
+        rclpy.parameter.Parameter('use_sim_time', rclpy.Parameter.Type.BOOL, parsed.use_sim_time)
+    ])
     ex = SingleThreadedExecutor()
     ex.add_node(node)
     try:

@@ -1,8 +1,17 @@
+# Copyright 2026 Hrishikesh Jha
+#
+# Use of this source code is governed by an MIT-style
+# license that can be found in the LICENSE file or at
+# https://opensource.org/licenses/MIT.
 import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import AppendEnvironmentVariable, DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import (
+    AppendEnvironmentVariable,
+    DeclareLaunchArgument,
+    IncludeLaunchDescription,
+)
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
@@ -81,6 +90,8 @@ def generate_launch_description():
             parameters=[{'config_file': bridge_cfg, 'use_sim_time': use_sim_time}],
         ),
     ]
-    actions.extend(_spawn_rover_nodes('rover_1', '-6.5', '-4.5', '0.0', xacro_path, use_sim_time))
-    actions.extend(_spawn_rover_nodes('rover_2', '6.5', '5.0', '3.14159', xacro_path, use_sim_time))
+    actions.extend(
+        _spawn_rover_nodes('rover_1', '-6.5', '-4.5', '0.0', xacro_path, use_sim_time))
+    actions.extend(
+        _spawn_rover_nodes('rover_2', '6.5', '5.0', '3.14159', xacro_path, use_sim_time))
     return LaunchDescription(actions)

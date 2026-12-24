@@ -34,6 +34,7 @@ jobs:
             ros-jazzy-diff-drive-controller \
             ros-jazzy-joint-state-broadcaster \
             ros-jazzy-gz-ros2-control \
+            ros-jazzy-ament-cmake-pytest \
             ros-jazzy-xacro \
             ros-jazzy-tf2-tools \
             liburdfdom-tools \
@@ -75,7 +76,7 @@ jobs:
         run: |
           source /opt/ros/jazzy/setup.bash
           source install/setup.bash
-          colcon test --packages-select rover_mission --python-testing pytest
+          colcon test --packages-select rover_mission rover_bringup --python-testing pytest
           colcon test-result --verbose
           python3 -m py_compile src/*/launch/*.py src/rover_mission/rover_mission/*.py tools/*.py
 
