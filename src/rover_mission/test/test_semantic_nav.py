@@ -27,6 +27,18 @@ class TestSemanticNav(unittest.TestCase):
         self.assertEqual(parse_semantic_command('go look at the espresso machine', self.locations), ['kitchen'])
         self.assertEqual(parse_semantic_command('fly to mars', self.locations), [])
 
+    def test_warehouse_rooms_config(self):
+        wh = yaml.safe_load((_PKG_ROOT / 'config' / 'warehouse_rooms.yaml').read_text(encoding='utf-8'))
+        locs = wh['locations']
+        self.assertEqual(
+            parse_semantic_command('go to the west aisle then the loading bay and return to dock', locs),
+            ['west_aisle', 'east_loading_bay', 'dock'],
+        )
+        for key, meta in locs.items():
+            self.assertIn('x', meta, key)
+            self.assertIn('y', meta, key)
+            self.assertTrue(meta.get('aliases'), key)
+
 
 if __name__ == '__main__':
     unittest.main()

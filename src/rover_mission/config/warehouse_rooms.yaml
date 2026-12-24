@@ -1,0 +1,52 @@
+# Semantic warehouse zones for natural-language navigation (map frame).
+# Rover spawns at gz (-6.5, -4.5), so map (0, 0) == gz (-6.5, -4.5).
+frame_id: map
+
+locations:
+  west_aisle:
+    label: "West Aisle"
+    x: 0.0
+    y: 3.5
+    yaw: 0.0
+    aliases: ["west aisle", "west", "west lane"]
+    color: [0.06, 0.65, 0.91]
+
+  central_hub:
+    label: "Central Hub"
+    x: 6.5
+    y: 3.5
+    yaw: 0.0
+    aliases: ["central hub", "hub", "center", "middle"]
+    color: [0.55, 0.36, 0.96]
+
+  east_loading_bay:
+    label: "East Loading Bay"
+    x: 12.3
+    y: 3.6
+    yaw: 1.5708
+    aliases: ["loading bay", "east loading bay", "loading", "east", "freight"]
+    color: [0.96, 0.62, 0.04]
+
+  north_east_aisle:
+    label: "North-East Aisle"
+    x: 13.0
+    y: 9.7
+    yaw: 3.1416
+    aliases: ["north east aisle", "north-east", "northeast", "north east"]
+    color: [0.06, 0.73, 0.51]
+
+  north_west_aisle:
+    label: "North-West Aisle"
+    x: 0.0
+    y: 9.7
+    yaw: -1.5708
+    aliases: ["north west aisle", "north-west", "northwest", "north west"]
+    color: [0.93, 0.28, 0.60]
+
+  dock:
+    label: "Warehouse Charging Dock"
+    x: -1.75
+    y: 0.0
+    yaw: 3.1416
+    aliases: ["dock", "charger", "charging dock", "charging station", "charge", "home"]
+    color: [0.13, 0.77, 0.37]

@@ -1,6 +1,8 @@
 """Semantic map MarkerArray publisher and natural-language Nav2 goal executor."""
 
+import argparse
 from pathlib import Path
+import sys
 from typing import Dict, List
 
 from ament_index_python.packages import get_package_share_directory
@@ -84,10 +86,23 @@ class SemanticMapNode(Node):
         self.marker_pub.publish(arr)
 
 
+def parse_args(argv: List[str]) -> argparse.Namespace:
+    default_cfg = Path(get_package_share_directory('rover_mission')) / 'config' / 'semantic_rooms.yaml'
+    parser = argparse.ArgumentParser(description='Semantic map markers and natural-language Nav2 goal executor.')
+    parser.add_argument(
+        '--rooms',
+        type=Path,
+        default=default_cfg,
+        help='Semantic room/location YAML file (defaults to indoor apartment rooms).',
+    )
+    return parser.parse_args(argv)
+
+
 def main(args=None) -> None:
-    rclpy.init(args=args)
-    cfg_path = Path(get_package_share_directory('rover_mission')) / 'config' / 'semantic_rooms.yaml'
-    node = SemanticMapNode(cfg_path)
+    raw = sys.argv[1:] if args is None else list(args)
+    parsed = parse_args(rclpy.utilities.remove_ros_args(args=raw))
+    rclpy.init(args=raw)
+    node = SemanticMapNode(parsed.rooms)
     nav = BasicNavigator()
     nav.set_parameters([rclpy.parameter.Parameter('use_sim_time', rclpy.Parameter.Type.BOOL, True)])
     ex = SingleThreadedExecutor()
