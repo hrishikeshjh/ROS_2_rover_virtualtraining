@@ -1,0 +1,40 @@
+[workspace]
+name = "ros2-control-env"
+channels = ["https://prefix.dev/robostack-jazzy", "https://prefix.dev/conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+ros-jazzy-desktop = "*"
+ros-jazzy-ros-gz = "*"
+ros-jazzy-gz-ros2-control = "*"
+# Use the robostack-jazzy rebuilds linked against libabseil 20260526 (consistent
+# ABI with conda-forge gz-sim8 / ros_gz_bridge in this env).
+ros2-gz-ros2-control = { version = "1.2.20.*", build = "*_33" }
+ros2-ros-gz-bridge = { version = "1.0.25.*", build = "*_32" }
+ros-jazzy-ros2-controllers = "*"
+ros-jazzy-ros2-control = "*"
+ros-jazzy-controller-manager = "*"
+ros-jazzy-diff-drive-controller = "*"
+ros-jazzy-joint-state-broadcaster = "*"
+ros-jazzy-slam-toolbox = "*"
+ros-jazzy-navigation2 = "*"
+ros-jazzy-nav2-bringup = "*"
+ros-jazzy-nav2-simple-commander = "*"
+ros-jazzy-robot-localization = "*"
+ros-jazzy-robot-state-publisher = "*"
+ros-jazzy-joint-state-publisher = "*"
+ros-jazzy-xacro = "*"
+ros-jazzy-teleop-twist-keyboard = "*"
+ros-jazzy-tf2-tools = "*"
+ros-jazzy-ament-cmake = "*"
+colcon-common-extensions = "*"
+pytest = "*"
+pyyaml = "*"
+urdfdom = "*"
+cmake = "*"
+ninja = "*"
+pkg-config = "*"
+compilers = "*"
+pillow = "*"
+numpy = "*"
+libabseil = "20260526.*"

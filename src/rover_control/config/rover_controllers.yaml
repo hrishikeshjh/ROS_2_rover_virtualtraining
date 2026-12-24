@@ -2,9 +2,11 @@
 # Activate with `xacro rover.urdf.xacro use_ros2_control:=true`.
 #
 # Twist vs TwistStamped compatibility note:
-#   - ROS 2 Jazzy defaults: geometry_msgs/msg/Twist (use_stamped_vel: false).
-#   - ROS 2 Kilted / Lyrical / Rolling defaults: TwistStamped (set use_stamped_vel: true
-#     here AND enable_stamped_cmd_vel: true in nav2_params.yaml).
+#   - The rover stack standardizes on geometry_msgs/msg/Twist (/cmd_vel).
+#   - Current Jazzy ros2_controllers (>= 4.43) and Kilted+ expect TwistStamped on the
+#     diff_drive_controller's ~/cmd_vel. rover_control/controller_relay.py converts
+#     /cmd_vel (Twist) -> /diff_drive_controller/cmd_vel (TwistStamped) so Nav2 stays
+#     on Twist (enable_stamped_cmd_vel: false).
 
 controller_manager:
   ros__parameters:
@@ -31,7 +33,6 @@ diff_drive_controller:
     odom_frame_id: odom
     base_frame_id: base_footprint
     enable_odom_tf: false  # EKF owns odom -> base_footprint
-    use_stamped_vel: false
     open_loop: false
 
     linear.x.has_velocity_limits: true

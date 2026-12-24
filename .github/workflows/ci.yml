@@ -117,3 +117,10 @@ jobs:
           source /opt/ros/jazzy/setup.bash
           source install/setup.bash
           LIBGL_ALWAYS_SOFTWARE=1 python3 tools/live_verify.py multirobot --report-dir /tmp/live_verify
+
+      - name: Live verification harness (ros2_control mode)
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source install/setup.bash
+          LIBGL_ALWAYS_SOFTWARE=1 python3 tools/live_verify.py ros2_control --report-dir /tmp/live_verify

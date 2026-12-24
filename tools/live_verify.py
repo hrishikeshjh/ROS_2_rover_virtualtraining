@@ -19,6 +19,9 @@ Scenarios:
                      drives rover_1 via /rover_1/cmd_vel and checks rover_2 stays still
     fleet            multirobot + fleet_dispatcher: dispatches JSON tasks to both rovers and
                      checks goal completion, goal error, and separation safety telemetry
+    ros2_control     full_autonomy with use_ros2_control:=true: controllers active,
+                     /joint_states wheel motion, /odom + EKF /odometry/filtered motion, TF, PATROL
+                     (needs an environment with gz_ros2_control)
 """
 import argparse
 import json
@@ -415,7 +418,122 @@ def verify_fleet(log_path: Path) -> dict:
     return result
 
 
-SCENARIOS = ("apartment_stack", "warehouse_stack", "multirobot", "fleet")
+def verify_ros2_control(log_path: Path) -> dict:
+    """Validate use_ros2_control:=true live: gz_ros2_control + diff_drive_controller + Nav2 + EKF."""
+    import rclpy
+    from rclpy.node import Node
+    from controller_manager_msgs.srv import ListControllers
+    from nav_msgs.msg import Odometry
+    from sensor_msgs.msg import JointState
+    from std_msgs.msg import String
+    import tf2_ros
+
+    env = os.environ.copy()
+    cmd = (
+        "ros2 launch rover_bringup full_autonomy.launch.py use_ros2_control:=true "
+        "headless:=true world:=apartment enable_dashboard:=false"
+    )
+    proc, logf = start_launch(cmd, log_path, env)
+    result = {"scenario": "ros2_control", "passed": False, "log": str(log_path)}
+    rclpy.init()
+    node = Node("live_verify_ros2_control")
+    poses = {"odom": None, "filtered": None}
+    counts = {"odom": 0, "filtered": 0, "joint_states": 0}
+    max_wheel_vel = [0.0]
+    states = set()
+
+    def _mk(src):
+        def _cb(m: Odometry) -> None:
+            counts[src] += 1
+            p = m.pose.pose.position
+            poses[src] = (float(p.x), float(p.y))
+        return _cb
+
+    node.create_subscription(Odometry, "/odom", _mk("odom"), 10)
+    node.create_subscription(Odometry, "/odometry/filtered", _mk("filtered"), 10)
+
+    def _joint_cb(m: JointState) -> None:
+        counts["joint_states"] += 1
+        if m.velocity:
+            max_wheel_vel[0] = max(max_wheel_vel[0], max(abs(float(v)) for v in m.velocity))
+
+    node.create_subscription(JointState, "/joint_states", _joint_cb, 10)
+    node.create_subscription(String, "/mission_state", lambda m: states.add(m.data), 10)
+    tf_buffer = tf2_ros.Buffer()
+    _tf_listener = tf2_ros.TransformListener(tf_buffer, node)
+    client = node.create_client(ListControllers, "/controller_manager/list_controllers")
+    controllers = {}
+    try:
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < 95.0:
+            rclpy.spin_once(node, timeout_sec=0.05)
+            if (
+                counts["odom"] > 20
+                and counts["filtered"] > 20
+                and counts["joint_states"] > 5
+                and poses["odom"] is not None
+                and poses["filtered"] is not None
+                and math.hypot(*poses["filtered"]) > 0.8
+                and max_wheel_vel[0] > 1.0
+                and "PATROL" in states
+            ):
+                break
+
+        # Query controller_manager lifecycle states
+        if client.wait_for_service(timeout_sec=10.0):
+            fut = client.call_async(ListControllers.Request())
+            deadline = time.monotonic() + 10.0
+            while not fut.done() and time.monotonic() < deadline:
+                rclpy.spin_once(node, timeout_sec=0.05)
+            if fut.done() and fut.result() is not None:
+                controllers = {c.name: c.state for c in fut.result().controller}
+
+        tf_ok = False
+        try:
+            tf_ok = tf_buffer.can_transform("odom", "base_footprint", rclpy.time.Time())
+        except Exception:
+            pass
+
+        disp_odom = math.hypot(*poses["odom"]) if poses["odom"] else 0.0
+        disp_filt = math.hypot(*poses["filtered"]) if poses["filtered"] else 0.0
+        result.update({
+            "counts": counts,
+            "controllers": controllers,
+            "mission_states": sorted(states),
+            "max_wheel_vel_rad_s": round(max_wheel_vel[0], 3),
+            "odom_displacement_m": round(disp_odom, 3),
+            "filtered_displacement_m": round(disp_filt, 3),
+            "ekf_tf_odom_base_footprint": tf_ok,
+        })
+        checks = [
+            controllers.get("joint_state_broadcaster") == "active",
+            controllers.get("diff_drive_controller") == "active",
+            counts["joint_states"] > 5,
+            max_wheel_vel[0] > 1.0,
+            counts["odom"] > 20,
+            counts["filtered"] > 20,
+            disp_odom > 0.8,
+            disp_filt > 0.8,
+            "PATROL" in states,
+            tf_ok,
+        ]
+        result["passed"] = all(checks)
+        if not result["passed"]:
+            result["failed_checks"] = [i for i, ok in enumerate(checks) if not ok]
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+        kill_group(proc.pid)
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+        logf.close()
+    return result
+
+
+SCENARIOS = ("apartment_stack", "warehouse_stack", "multirobot", "fleet", "ros2_control")
 
 
 def run_scenario(name: str, report_dir: Path) -> dict:
@@ -429,6 +547,8 @@ def run_scenario(name: str, report_dir: Path) -> dict:
         res = verify_multirobot(log_path)
     elif name == "fleet":
         res = verify_fleet(log_path)
+    elif name == "ros2_control":
+        res = verify_ros2_control(log_path)
     else:
         raise ValueError(f"Unknown scenario: {name}")
     out = report_dir / f"live_verify_{name}.json"

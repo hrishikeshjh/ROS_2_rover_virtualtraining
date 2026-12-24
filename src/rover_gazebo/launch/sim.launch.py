@@ -7,6 +7,7 @@ from launch.actions import (
     DeclareLaunchArgument,
     IncludeLaunchDescription,
 )
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
@@ -152,5 +153,30 @@ def generate_launch_description():
                 'config_file': bridge_config,
                 'use_sim_time': use_sim_time,
             }],
+        ),
+        # ros2_control controllers + relay used only when use_ros2_control:=true
+        Node(
+            package='controller_manager',
+            executable='spawner',
+            name='spawn_joint_state_broadcaster',
+            output='screen',
+            condition=IfCondition(use_ros2_control),
+            arguments=['joint_state_broadcaster', '--controller-manager', '/controller_manager'],
+        ),
+        Node(
+            package='controller_manager',
+            executable='spawner',
+            name='spawn_diff_drive_controller',
+            output='screen',
+            condition=IfCondition(use_ros2_control),
+            arguments=['diff_drive_controller', '--controller-manager', '/controller_manager'],
+        ),
+        Node(
+            package='rover_control',
+            executable='controller_relay.py',
+            name='controller_relay',
+            output='screen',
+            condition=IfCondition(use_ros2_control),
+            parameters=[{'use_sim_time': use_sim_time}],
         ),
     ])
