@@ -37,8 +37,12 @@ jobs:
             ros-jazzy-xacro \
             ros-jazzy-tf2-tools \
             liburdfdom-tools \
+            python3-aiohttp \
             python3-colcon-common-extensions \
+            python3-matplotlib \
+            python3-numpy \
             python3-opencv \
+            python3-pil \
             python3-pytest \
             python3-yaml
 
@@ -57,12 +61,14 @@ jobs:
             "publish_odom_tf:=false" \
             "publish_odom_tf:=true" \
             "enable_wheel_slip:=true" \
-            "use_ros2_control:=true"; do
+            "use_ros2_control:=true" \
+            "publish_odom_tf:=true enable_camera:=false topic_prefix:=/rover_1 frame_prefix:=rover_1/"; do
             xacro src/rover_description/urdf/rover.urdf.xacro $args > /tmp/rover_check.urdf
             check_urdf /tmp/rover_check.urdf
           done
           gz sdf -k src/rover_gazebo/worlds/indoor_apartment.sdf
           gz sdf -k src/rover_gazebo/worlds/warehouse.sdf
+          gz sdf -k src/rover_gazebo/models/low_clutter_box.sdf
 
       - name: Run unit tests and syntax checks
         shell: bash
@@ -73,7 +79,7 @@ jobs:
           colcon test-result --verbose
           python3 -m py_compile src/*/launch/*.py src/rover_mission/rover_mission/*.py
 
-      - name: Headless Gazebo smoke test (/scan, /imu, /camera/image, /battery_state)
+      - name: Headless Gazebo smoke test (/scan, /imu, /camera/image, /battery_state, /ground_truth/odom)
         shell: bash
         run: |
           source /opt/ros/jazzy/setup.bash
@@ -84,6 +90,7 @@ jobs:
           import time, rclpy
           from rclpy.node import Node
           from rclpy.qos import qos_profile_sensor_data
+          from nav_msgs.msg import Odometry
           from sensor_msgs.msg import BatteryState, Image, Imu, LaserScan
           rclpy.init()
           n = Node('ci_smoke')
@@ -92,11 +99,12 @@ jobs:
           n.create_subscription(Imu, '/imu', lambda m: seen.add('imu'), qos_profile_sensor_data)
           n.create_subscription(Image, '/camera/image', lambda m: seen.add('camera'), qos_profile_sensor_data)
           n.create_subscription(BatteryState, '/battery_state', lambda m: seen.add('battery'), 10)
+          n.create_subscription(Odometry, '/ground_truth/odom', lambda m: seen.add('ground_truth'), 10)
           t0 = time.monotonic()
-          while time.monotonic() - t0 < 16.0 and len(seen) < 4:
+          while time.monotonic() - t0 < 16.0 and len(seen) < 5:
               rclpy.spin_once(n, timeout_sec=0.1)
           print('CI smoke topics seen:', sorted(seen))
-          assert {'scan', 'imu', 'camera'}.issubset(seen), f'Missing core topics: {seen}'
+          assert {'scan', 'imu', 'camera', 'battery', 'ground_truth'}.issubset(seen), f'Missing core topics: {seen}'
           n.destroy_node()
           rclpy.shutdown()
           PY

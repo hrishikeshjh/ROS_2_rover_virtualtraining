@@ -24,8 +24,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ros-jazzy-teleop-twist-keyboard \
     ros-jazzy-tf2-tools \
     liburdfdom-tools \
+    python3-aiohttp \
     python3-colcon-common-extensions \
+    python3-matplotlib \
+    python3-numpy \
     python3-opencv \
+    python3-pil \
     python3-pytest \
     python3-yaml \
     mesa-utils \

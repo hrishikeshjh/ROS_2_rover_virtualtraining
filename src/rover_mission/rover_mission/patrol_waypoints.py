@@ -121,6 +121,11 @@ def parse_args(argv: List[str]) -> argparse.Namespace:
         help='Do not publish an initial pose estimate before waiting for Nav2.',
     )
     parser.add_argument(
+        '--keep-nav2-active',
+        action='store_true',
+        help='Do not call lifecycleShutdown() when patrol exits (avoids stalling shared stacks).',
+    )
+    parser.add_argument(
         '--use-sim-time',
         action=argparse.BooleanOptionalAction,
         default=True,
@@ -262,7 +267,8 @@ def main(argv=None) -> int:
         navigator.get_logger().info(f'Exported metrics to {json_path} and {csv_path}')
         executor.remove_node(telemetry)
         telemetry.destroy_node()
-        navigator.lifecycleShutdown()
+        if not args.keep_nav2_active:
+            navigator.lifecycleShutdown()
         if rclpy.ok():
             rclpy.shutdown()
 
