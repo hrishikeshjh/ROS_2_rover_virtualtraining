@@ -151,6 +151,7 @@ class DashboardState:
 
 def create_app(state: DashboardState, command_cb: Callable[[str], None]) -> web.Application:
     app = web.Application()
+    ws_clients = set()
 
     async def index(_req):
         return web.Response(text=DASHBOARD_HTML, content_type='text/html')
@@ -183,7 +184,7 @@ def create_app(state: DashboardState, command_cb: Callable[[str], None]) -> web.
     async def ws_handler(req):
         ws = web.WebSocketResponse(heartbeat=5.0)
         await ws.prepare(req)
-        req.app.setdefault('_ws_clients', set()).add(ws)
+        ws_clients.add(ws)
         try:
             while not ws.closed:
                 await ws.send_json(state.snapshot())
@@ -191,11 +192,11 @@ def create_app(state: DashboardState, command_cb: Callable[[str], None]) -> web.
         except Exception:
             pass
         finally:
-            req.app['_ws_clients'].discard(ws)
+            ws_clients.discard(ws)
         return ws
 
-    async def on_shutdown(app):
-        for ws in list(app.get('_ws_clients', set())):
+    async def on_shutdown(_app):
+        for ws in list(ws_clients):
             await ws.close()
 
     app.on_shutdown.append(on_shutdown)

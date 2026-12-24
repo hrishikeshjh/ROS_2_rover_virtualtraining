@@ -2,17 +2,26 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>rover_mission</name>
-  <version>0.1.0</version>
-  <description>Autonomous multi-waypoint patrol controller and quantitative metrics logger for ros2-slam-rover.</description>
+  <version>0.4.0</version>
+  <description>Autonomous patrol, frontier exploration, visual docking, semantic nav, fleet dispatch, ATE/RPE evaluation, and web dashboard.</description>
   <maintainer email="hrishikeshjhapersonal@gmail.com">Hrishikesh</maintainer>
   <license>MIT</license>
 
   <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>nav2_msgs</exec_depend>
   <exec_depend>nav2_simple_commander</exec_depend>
   <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>python3-aiohttp</exec_depend>
+  <exec_depend>python3-matplotlib</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>python3-pil</exec_depend>
   <exec_depend>python3-yaml</exec_depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>visualization_msgs</exec_depend>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>
