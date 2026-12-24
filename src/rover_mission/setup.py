@@ -31,6 +31,7 @@ setup(
             'amcl_recovery = rover_mission.amcl_recovery:main',
             'apriltag_docking = rover_mission.apriltag_docking:main',
             'mission_executive = rover_mission.mission_executive:main',
+            'semantic_map_server = rover_mission.semantic_map_server:main',
         ],
     },
 )

@@ -1,0 +1,43 @@
+# Semantic room & landmark map for natural-language navigation (map frame).
+frame_id: map
+
+locations:
+  living_room:
+    label: "Living Room"
+    x: 0.0
+    y: 0.0
+    yaw: 0.0
+    aliases: ["living room", "living", "home", "lounge", "sofa"]
+    color: [0.06, 0.65, 0.91]
+
+  kitchen:
+    label: "Kitchen"
+    x: 7.1
+    y: -1.5
+    yaw: 0.0
+    aliases: ["kitchen", "island", "espresso", "sink"]
+    color: [0.96, 0.62, 0.04]
+
+  study:
+    label: "Study / Office"
+    x: 7.7
+    y: 4.7
+    yaw: 3.1416
+    aliases: ["study", "office", "desk", "monitor"]
+    color: [0.55, 0.36, 0.96]
+
+  bedroom:
+    label: "Bedroom"
+    x: 1.3
+    y: 5.0
+    yaw: -1.5708
+    aliases: ["bedroom", "bed", "bookshelf"]
+    color: [0.06, 0.73, 0.51]
+
+  dock:
+    label: "Charging Dock"
+    x: -1.05
+    y: 0.0
+    yaw: 3.1416
+    aliases: ["dock", "charger", "charging dock", "charging station", "charge"]
+    color: [0.13, 0.77, 0.37]
