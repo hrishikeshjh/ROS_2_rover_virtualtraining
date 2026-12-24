@@ -429,3 +429,11 @@ git push origin main
 - Available natively in `ros2-env`: `cv2 5.0.0` (with `aruco` `DICT_APRILTAG_36h11` & `HOGDescriptor`), `onnxruntime 1.32.0`, `aiohttp 3.14.5`, `nav2_map_server/costmap_filter_info_server`, `KeepoutFilter`, `SpeedFilter`, `libgz-sim8-odometry-publisher-system.so`, and `libgz-sim8-pose-publisher-system.so`.
 - Keep `libabseil = "20260817.*"` pinned in `ros2-env/pixi.toml` to match `libros_gz_bridge.so`.
 - Use plain `colcon build` under Python 3.14 / `setuptools >= 82` (Docker/CI Ubuntu 24.04 continues using `--symlink-install`).
+
+### Phase 10 Post-Completion Polish
+
+| Branch | Scope | Verification |
+|---|---|---|
+| `fix/ci-docker-and-cleanups` | Add missing Python deps (`aiohttp`, `matplotlib`, `numpy`, `pillow`) to CI/Docker; extend CI to all 5 Xacro modes + `low_clutter_box.sdf` + `/battery_state` + `/ground_truth/odom`; silence aiohttp deprecation warnings; add `--keep-nav2-active` to `patrol_waypoints` | `rover_mission` 25/25 pytest, valid YAML |
+| `feat/warehouse-keepout-and-dock` | AprilTag 36h11 ID 1 warehouse charging dock in `warehouse.sdf`; `warehouse_keepout` + `warehouse_speed` masks auto-selected in `autonomous.launch.py`; `assets/warehouse_filter_zones.png` | `gz sdf -k` valid; live warehouse filters: `+4,519` lethal keepout cells, `SpeedFilter` `(1, 100, -1)` |
+| `feat/launch-all-in-one-demo` | `full_autonomy.launch.py` one-command v4 stack; `warehouse_rooms.yaml` + `semantic_map_server --rooms`; dashboard and dual-rover live visuals | `rover_mission` 26/26 pytest; live apartment + warehouse stack verification, dashboard screenshot, multi-robot trajectory capture |

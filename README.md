@@ -33,12 +33,8 @@ This project has taken a **long, iterative stretch of development** to bring fro
 - Building and validating **live multi-room SLAM loop closure**, **10-goal autonomous patrol benchmarks**, and **LiDAR-verified dynamic obstacle avoidance runs**.
 
 > **🚧 This project continues to evolve actively.**
-> Already completed since the initial simulation milestone: **front stereo RGB-D camera (`640×360` RGB + depth)**, **2 moving dynamic pedestrians** (LiDAR & camera visible), **seamless procedural PBR textures**, and **DART 1 kHz physics**.
-> Planned next milestones include:
-> - **Physical hardware bring-up** (ESP32 motor driver + quadrature encoders + PID via micro-ROS / serial, Raspberry Pi, RPLIDAR/LD06, and MPU6050/BNO055 IMU).
-> - **RGB-D perception** (object/person detection, semantic costmap layers, and visual odometry).
-> - **Autonomous frontier exploration** so the rover maps unknown environments without scripted driving loops.
-> - **Expanded CI automation**, automated Nav2 regression tests, and larger multi-room worlds.
+> Completed since the initial simulation milestone: **front stereo RGB-D camera (`640×360` RGB + depth)**, **2 moving dynamic pedestrians**, **seamless procedural PBR textures**, **DART 1 kHz physics**, and the full **v4 autonomy stack** — frontier exploration, battery auto-docking, visual AprilTag docking, unified mission executive FSM, semantic room navigation, AMCL kidnapped-robot recovery, Nav2 keepout/speed filters, ground-truth ATE/RPE benchmarking, an `aiohttp` web operator dashboard, namespaced dual-rover warehouse simulation, and an ESP32 micro-ROS firmware scaffold.
+> The main remaining milestone is **physical hardware bring-up** (ESP32 motor driver + quadrature encoders + PID, Raspberry Pi, RPLIDAR/LD06, and MPU6050/BNO055 IMU) while preserving this repo's ROS 2 topic contract and TF tree.
 
 ---
 
@@ -102,6 +98,17 @@ This project has taken a **long, iterative stretch of development** to bring fro
 | <img src="assets/warehouse_map_preview.png" alt="Warehouse SLAM Map" width="440"/> | <img src="assets/costmap_filter_zones.png" alt="Nav2 Costmap Filter Zones" width="420"/> |
 | Loop-closed `359 × 279 @ 0.05 m/px` map of `18 × 14 m` warehouse (24 steel uprights, bollards, crates). | `KeepoutFilter` (`+461` lethal cells) and `SpeedFilter` (50% cap across ceramic kitchen tile). |
 
+| Warehouse Filter Zones (auto-selected) | Web Operator Dashboard (`web_dashboard`) |
+| :---: | :---: |
+| <img src="assets/warehouse_filter_zones.png" alt="Warehouse Costmap Filter Zones" width="420"/> | <img src="assets/web_operator_dashboard.png" alt="Web Operator Dashboard Live Screenshot" width="440"/> |
+| `world:=warehouse` auto-loads `warehouse_keepout` (forklift bay) and `warehouse_speed` (50% main aisle): `+4,519` lethal keepout cells. | Live `aiohttp` screenshot: occupancy map + pose, front RGB camera, battery SOC, mission state, and semantic navigation buttons. |
+
+<div align="center">
+  <img src="assets/multirobot_warehouse.png" alt="Namespaced Dual-Rover Warehouse Live Trajectories" width="72%"/>
+  <br/>
+  <sub>Namespaced dual-rover warehouse run (<code>multirobot_warehouse.launch.py</code>): <code>rover_1</code> driven via <code>/rover_1/cmd_vel</code> for <code>1.39 m</code> net (<code>1.81 m</code> path), while isolated <code>rover_2</code> remained at <code>0.000 m</code> drift.</sub>
+</div>
+
 ### Quantitative Benchmark Dashboard
 
 <div align="center">
@@ -143,9 +150,12 @@ All metrics below were measured live in **ROS 2 Jazzy + Gazebo Sim 8.16.0 (Harmo
 | Semantic room nav (`semantic_map_server`) | Text → Nav2 | **Pass** — 10 RViz markers, `"kitchen then dock"` → `COMPLETE` |
 | Ground-truth ATE/RPE (`WheelSlip` loop) | Quantify drift | Raw `4.1 mm` / EKF `7.8 mm` ATE RMSE, `0.31°` / `0.64°` yaw RMSE |
 | Web operator dashboard (`web_dashboard`) | HTTP + WS + MJPEG | **Pass** — `/`, `/api/state`, `/api/camera.jpg` (`20.5 KB`), `/api/map`, `POST /api/command`, `WS /ws` |
-| Multi-robot warehouse (`rover_1` + `rover_2`) | Isolated topics | **Pass** — `rover_1` drove `0.879 m`, `rover_2` stayed `0.000 m` |
+| Multi-robot warehouse (`rover_1` + `rover_2`) | Isolated topics | **Pass** — live capture: `rover_1` `1.386 m` net (`1.814 m` path), `rover_2` `0.000 m` drift |
+| Warehouse costmap filters (`world:=warehouse`) | Auto-selected masks | **Pass** — `+4,519` lethal keepout cells, `SpeedFilter` `(1, 100, -1)` |
+| Warehouse semantic rooms | Aliases + markers | **Pass** — 6 named warehouse zones, 12 RViz markers, multi-stop text command parsed |
+| One-command full autonomy (`full_autonomy.launch.py`) | All v4 nodes up | **Pass** — apartment: `PATROL`, `5.43 m` moved, 10 markers, dashboard HTTP OK; warehouse: 12 markers, `warehouse_waypoints.yaml`, dock `-1.75 m`, tag `1`, `max_patrol_goals=6` |
 | ESP32 `micro-ROS` scaffold (`firmware/esp32_rover`) | Contract parity | Added (`platformio.ini`, `rover_config.h`, `main.cpp`, `README.md`) |
-| GitHub Actions CI | Green | Build, `check_urdf` (4 modes), `gz sdf -k` (2 worlds), pytest, headless smoke test |
+| GitHub Actions CI | Green | Build, `check_urdf` (5 modes), `gz sdf -k` (3 SDFs), pytest (`26/26`), headless smoke test |
 
 <sub>Note: v2 upgrades run on explicit **DART physics** (`dantzig` solver, `ode` collision detector, 1 kHz step), anisotropic rubber/hardwood contact parameters (`minDepth=0.001`, `maxVel=0.1`), dynamic IMU random-walk bias drift (MPU6050/BNO055-class), 7 seamless procedural PBR textures, cutaway walls with baseboards/door jambs/thresholds, multi-part furniture, and 3 rigid-body dynamic props (`static=false`).</sub>
 
@@ -299,6 +309,14 @@ ros2 run rover_mission fleet_dispatcher
 
 # 11. Ground-truth ATE/RPE benchmark under WheelSlip
 ros2 run rover_mission ate_rpe_benchmark --plot-out assets/ate_rpe_benchmark.png
+
+# 12. One-command full v4 autonomy stack (Gazebo + EKF + Nav2 + keepout/speed filters
+#     + person detector + mission executive + semantic nav + AMCL recovery + dashboard)
+ros2 launch rover_bringup full_autonomy.launch.py                  # http://127.0.0.1:8080
+ros2 launch rover_bringup full_autonomy.launch.py world:=warehouse  # auto: map, waypoints, dock (tag 1), rooms, masks
+
+# Optional full-stack toggles
+ros2 launch rover_bringup full_autonomy.launch.py enable_mission:=false enable_dashboard:=false
 ```
 
 > **Twist vs TwistStamped compatibility note:**
