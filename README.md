@@ -90,6 +90,18 @@ This project has taken a **long, iterative stretch of development** to bring fro
 | <img src="assets/gazebo_rover_closeup.png" alt="Rover Close-Up in Gazebo Harmonic" width="460"/> | <img src="assets/apartment_map_preview.png" alt="Saved Indoor Apartment Map" width="410"/> |
 | Dual-deck chassis with brass standoffs, recessed electronics bay, front rubber bumper, **stereo RGB-D camera** flanked by dual cyan LEDs, alloy rims + cyan spokes, elevated 360° optical LiDAR turret (`z = 0.19 m`), and center-mounted IMU PCB. | Clean 4-room occupancy grid with crisp perimeter walls, interior dividers, 1.40 m doorways, and all furniture landmarks — zero double walls. |
 
+### v4 Autonomy, Perception, Fleet & Evaluation Showcase
+
+| RGB-D `VoxelLayer` vs 2D LiDAR Proof | AprilTag 36h11 Visual Docking | Ground-Truth ATE/RPE Benchmark |
+| :---: | :---: | :---: |
+| <img src="assets/rgbd_vs_lidar_proof.png" alt="RGB-D VoxelLayer vs 2D LiDAR Proof" width="295"/> | <img src="assets/apriltag_docking_pov.png" alt="AprilTag Visual Docking POV" width="295"/> | <img src="assets/ate_rpe_benchmark.png" alt="ATE and RPE Benchmark" width="295"/> |
+| `0.14 m` low box missed by LiDAR (`4.14 m`) and caught by RGB-D `VoxelLayer` (`0 → 24` lethal cells). | Detected ID 0 from `+20.4°` off-axis and servoed to **`0.0 cm` lateral error** (`-0.00°`). | Closed-loop `WheelSlip` test vs `/ground_truth/odom`: raw `4.1 mm`, EKF `7.8 mm` ATE RMSE. |
+
+| Warehouse SLAM Map (`warehouse_map.pgm`) | Nav2 Keepout & Speed Filter Zones |
+| :---: | :---: |
+| <img src="assets/warehouse_map_preview.png" alt="Warehouse SLAM Map" width="440"/> | <img src="assets/costmap_filter_zones.png" alt="Nav2 Costmap Filter Zones" width="420"/> |
+| Loop-closed `359 × 279 @ 0.05 m/px` map of `18 × 14 m` warehouse (24 steel uprights, bollards, crates). | `KeepoutFilter` (`+461` lethal cells) and `SpeedFilter` (50% cap across ceramic kitchen tile). |
+
 ### Quantitative Benchmark Dashboard
 
 <div align="center">
@@ -120,7 +132,19 @@ All metrics below were measured live in **ROS 2 Jazzy + Gazebo Sim 8.16.0 (Harmo
 | Dynamic obstacle avoidance (3 boxes) | 3/3 pass, 0 collisions | **3/3 pass, 0 collisions** (`4,703` LiDAR hits on spawned boxes) |
 | Min obstacle clearance | ≥ 0.15 m | **`0.473 m`** (v3 patrol) / **`0.440 m`** (v2) / **`0.444 m`** (dynamic) |
 | Path efficiency (actual / planned) | ≤ 1.25 | **`1.019`** (v3) / **`1.013`** (v2) / **`1.040`** (3 dynamic runs) |
-| `rover_mission` unit tests | Pass | **8/8 pass** (`colcon test --python-testing pytest`) |
+| `rover_mission` unit tests | Pass | **25/25 pass** (`colcon test --python-testing pytest`) |
+| Warehouse multi-world patrol (`world:=warehouse`) | ≥ 90% | **6/6 (100.0%)**, 0 retries, `45.46 m`, `eff = 1.016`, `min_clr = 0.593 m` |
+| Person detector (`ONNX` + `HOG` fallback) | Clothing-agnostic | **Pass** — `/speed_limit` active (`46 msgs`), `people_max = 1` (0 floor FPs) |
+| Costmap filters (`use_costmap_filters:=true`) | Active masks | **Pass** — `KeepoutFilter` (`+461` lethal cells), `SpeedFilter` `(1, 100, -1)` |
+| RGB-D low-clutter proof (`0.14 m` box) | VoxelLayer catches | **Pass** — 2D LiDAR `4.14 m` (miss) vs VoxelLayer `0 → 24` lethal cells |
+| Kidnapped-robot auto-recovery (`amcl_recovery`) | Relocalize | **Pass** — `HEALTHY → RECOVERING → RECOVERED` |
+| AprilTag visual docking (`apriltag_docking`) | ≤ 3 cm lat. err. | **Pass** — `0.389 m`, **`-0.00°`**, **`0.0 cm` lateral error** |
+| Unified mission executive (`mission_executive`) | Full FSM cycle | **Pass** — `PATROL → PREEMPT → RETURN → VISUAL_DOCK → CHARGING → PATROL → COMPLETE` |
+| Semantic room nav (`semantic_map_server`) | Text → Nav2 | **Pass** — 10 RViz markers, `"kitchen then dock"` → `COMPLETE` |
+| Ground-truth ATE/RPE (`WheelSlip` loop) | Quantify drift | Raw `4.1 mm` / EKF `7.8 mm` ATE RMSE, `0.31°` / `0.64°` yaw RMSE |
+| Web operator dashboard (`web_dashboard`) | HTTP + WS + MJPEG | **Pass** — `/`, `/api/state`, `/api/camera.jpg` (`20.5 KB`), `/api/map`, `POST /api/command`, `WS /ws` |
+| Multi-robot warehouse (`rover_1` + `rover_2`) | Isolated topics | **Pass** — `rover_1` drove `0.879 m`, `rover_2` stayed `0.000 m` |
+| ESP32 `micro-ROS` scaffold (`firmware/esp32_rover`) | Contract parity | Added (`platformio.ini`, `rover_config.h`, `main.cpp`, `README.md`) |
 | GitHub Actions CI | Green | Build, `check_urdf` (4 modes), `gz sdf -k` (2 worlds), pytest, headless smoke test |
 
 <sub>Note: v2 upgrades run on explicit **DART physics** (`dantzig` solver, `ode` collision detector, 1 kHz step), anisotropic rubber/hardwood contact parameters (`minDepth=0.001`, `maxVel=0.1`), dynamic IMU random-walk bias drift (MPU6050/BNO055-class), 7 seamless procedural PBR textures, cutaway walls with baseboards/door jambs/thresholds, multi-part furniture, and 3 rigid-body dynamic props (`static=false`).</sub>
@@ -255,6 +279,26 @@ ros2 launch rover_bringup autonomous.launch.py
 
 # 5. Multi-waypoint patrol mission + JSON/CSV metrics export
 ros2 run rover_mission patrol_waypoints --laps 2 --output-prefix mission_metrics_run1
+
+# 6. Warehouse world (auto-selects spawn pose & warehouse_map.yaml)
+ros2 launch rover_bringup autonomous.launch.py world:=warehouse
+
+# 7. Opt-in Nav2 KeepoutFilter + SpeedFilter zones
+ros2 launch rover_bringup autonomous.launch.py use_costmap_filters:=true
+
+# 8. Unified mission executive (patrol <-> low battery <-> AprilTag dock <-> resume)
+ros2 run rover_mission mission_executive
+
+# 9. Semantic room navigation & web operator dashboard (http://127.0.0.1:8080)
+ros2 run rover_mission semantic_map_server
+ros2 run rover_mission web_dashboard --host 127.0.0.1 --port 8080
+
+# 10. Dual namespaced rovers in warehouse.sdf + fleet dispatcher
+ros2 launch rover_bringup multirobot_warehouse.launch.py
+ros2 run rover_mission fleet_dispatcher
+
+# 11. Ground-truth ATE/RPE benchmark under WheelSlip
+ros2 run rover_mission ate_rpe_benchmark --plot-out assets/ate_rpe_benchmark.png
 ```
 
 > **Twist vs TwistStamped compatibility note:**
