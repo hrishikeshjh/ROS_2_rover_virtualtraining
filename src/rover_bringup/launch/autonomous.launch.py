@@ -26,6 +26,7 @@ def generate_launch_description():
     use_rviz = LaunchConfiguration('use_rviz')
     enable_person_detector = LaunchConfiguration('enable_person_detector')
     use_costmap_filters = LaunchConfiguration('use_costmap_filters')
+    use_ros2_control = LaunchConfiguration('use_ros2_control')
     map_file = LaunchConfiguration('map')
     rviz_config = LaunchConfiguration('rviz_config')
 
@@ -42,6 +43,7 @@ def generate_launch_description():
             'world': world,
             'headless': headless,
             'use_ekf_tf': 'true',
+            'use_ros2_control': use_ros2_control,
         }.items(),
     )
 
@@ -138,6 +140,11 @@ def generate_launch_description():
             'use_costmap_filters',
             default_value='false',
             description='Enable Nav2 KeepoutFilter and SpeedFilter mask servers',
+        ),
+        DeclareLaunchArgument(
+            'use_ros2_control',
+            default_value='false',
+            description='Swap Gazebo DiffDrive for gz_ros2_control + diff_drive_controller',
         ),
         DeclareLaunchArgument(
             'enable_person_detector',

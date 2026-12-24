@@ -156,6 +156,7 @@ All metrics below were measured live in **ROS 2 Jazzy + Gazebo Sim 8.16.0 (Harmo
 | One-command full autonomy (`full_autonomy.launch.py`) | All v4 nodes up | **Pass** — apartment: `PATROL`, `5.43 m` moved, 10 markers, dashboard HTTP OK; warehouse: 12 markers, `warehouse_waypoints.yaml`, dock `-1.75 m`, tag `1`, `max_patrol_goals=6` |
 | Live verification harness (`tools/live_verify.py`) | Checked-in live tests | **Pass** — `apartment_stack` (10 markers, dashboard API/map/command), `warehouse_stack` (12 markers), `multirobot` (`rover_1` 0.68 m, `rover_2` 0.00 m then 0.43 m own command) |
 | Fleet task dispatcher (`fleet_dispatcher`) | Assign + drive + separate | **Pass** — `r1_lane` + `r2_lane` completed (`rover_1` 2.79 m, `rover_2` 2.78 m; goal err ≤ 0.22 m), `min_separation = 15.19 m`, `always_safe = true`, 37 `/fleet_status` msgs |
+| `use_ros2_control:=true` (`gz_ros2_control` + `diff_drive_controller`) | Controllers active, EKF + Nav2 compatible | **Pass** — `joint_state_broadcaster` + `diff_drive_controller` active, `282` `/joint_states` msgs (wheel vel `7.48 rad/s`), `/odom` + `/odometry/filtered` moved `0.807 m`, EKF `odom→base_footprint` TF live, mission `PATROL` |
 | ESP32 `micro-ROS` scaffold (`firmware/esp32_rover`) | Contract parity | Added (`platformio.ini`, `rover_config.h`, `main.cpp`, `README.md`) |
 | GitHub Actions CI | Green | Build, `check_urdf` (5 modes), `gz sdf -k` (3 SDFs), pytest (`26/26`), headless smoke test |
 
@@ -230,9 +231,10 @@ map
 ros2_rover_virtualtraining/
 ├── assets/                   # 3D Gazebo renders, live GIFs, saved map preview, dashboard
 ├── docker/                   # Reproducible Ubuntu 24.04 + Jazzy + Harmonic container
-│   ├── Dockerfile
-│   └── docker-compose.yml
-├── .github/workflows/ci.yml  # colcon build + URDF check + pytest workflow
+├── envs/ros2-control-env/    # Pixi manifest for gz_ros2_control validation env
+├── firmware/esp32_rover/     # micro-ROS ESP32 scaffold + host kinematics tests
+├── tools/                    # Checked-in live verification harness (tools/live_verify.py)
+├── .github/workflows/ci.yml  # colcon build + URDF/SDF check + pytest + live smoke workflow
 ├── plan.md                   # Original phased engineering plan
 ├── README.md
 └── src/
@@ -241,8 +243,9 @@ ros2_rover_virtualtraining/
     ├── rover_localization/   # EKF sensor fusion config & launch
     ├── rover_slam/           # slam_toolbox params, launch, saved apartment_map.{yaml,pgm}
     ├── rover_navigation/     # Nav2 params (AMCL, Smac2D, MPPI) & lifecycle launch
-    ├── rover_mission/        # Patrol commander, metrics tracker/logger, unit tests
-    └── rover_bringup/        # Top-level mapping & autonomous launch files
+    ├── rover_mission/        # Patrol/fleet/mission nodes, semantic map, dashboard, tests
+    ├── rover_control/        # ros2_control YAML + Twist/TwistStamped + odom relay
+    └── rover_bringup/        # Top-level mapping, autonomous & full-autonomy launch files
 ```
 
 ---
@@ -321,6 +324,12 @@ ros2 launch rover_bringup full_autonomy.launch.py world:=warehouse  # auto: map,
 
 # Optional full-stack toggles
 ros2 launch rover_bringup full_autonomy.launch.py enable_mission:=false enable_dashboard:=false
+
+# 13. ros2_control mode (gz_ros2_control + diff_drive_controller instead of Gazebo DiffDrive;
+#     needs a ROS 2 env with ros-jazzy-gz-ros2-control, see envs/ros2-control-env/pixi.toml)
+ros2 launch rover_bringup full_autonomy.launch.py use_ros2_control:=true
+# controller_relay converts /cmd_vel (Twist) -> /diff_drive_controller/cmd_vel (TwistStamped)
+# and republishes /diff_drive_controller/odom on /odom for EKF + Nav2.
 ```
 
 ### Live Verification Harness (`tools/`)
@@ -332,13 +341,16 @@ python3 tools/live_verify.py apartment_stack   # full_autonomy apartment: PATROL
 python3 tools/live_verify.py warehouse_stack   # full_autonomy warehouse: 12 semantic markers, PATROL, dashboard
 python3 tools/live_verify.py multirobot        # namespaced dual-rover isolation + bidirectional /rover_*/cmd_vel
 python3 tools/live_verify.py fleet             # JSON /fleet_task dispatch to both rovers + separation telemetry
+python3 tools/live_verify.py ros2_control      # full_autonomy with use_ros2_control:=true (needs gz_ros2_control env)
 python3 tools/live_verify.py all --report-dir artifacts
 ```
+
+> The `ros2_control` scenario needs an environment with `ros-jazzy-gz-ros2-control` (the default Pixi env omits it to avoid the libabseil ABI conflict with its pinned `libabseil`). A validated manifest is checked in at `envs/ros2-control-env/pixi.toml`.
 
 For custom scripts, `tools/run_with_sim.py` runs JSON-specified background launches and foreground steps with the same process-group cleanup.
 
 > **Twist vs TwistStamped compatibility note:**
-> This repo standardizes on `geometry_msgs/msg/Twist` across ROS 2 Jazzy (`enable_stamped_cmd_vel: false` in `nav2_params.yaml`, `use_stamped_vel: false` in `rover_controllers.yaml`, `geometry_msgs/msg/Twist` in `gz_bridge.yaml`). On ROS 2 Kilted / Lyrical / Rolling (which default to `TwistStamped`), flip both flags to `true` and update `gz_bridge.yaml` accordingly.
+> This repo standardizes on `geometry_msgs/msg/Twist` across ROS 2 Jazzy (`enable_stamped_cmd_vel: false` in `nav2_params.yaml`, `geometry_msgs/msg/Twist` in `gz_bridge.yaml`). Current Jazzy `ros2_controllers` (>= 4.43) subscribe to `~/cmd_vel` as `TwistStamped`, so in `use_ros2_control:=true` mode `rover_control/controller_relay.py` converts `/cmd_vel` (Twist) → `/diff_drive_controller/cmd_vel` (TwistStamped) and republishes `/diff_drive_controller/odom` on `/odom`. On ROS 2 Kilted / Lyrical / Rolling (which default Nav2 to `TwistStamped`), also flip `enable_stamped_cmd_vel` to `true` and update `gz_bridge.yaml` accordingly.
 
 > **Coordinate origin note:** The rover spawns at Gazebo `(-4.2, -2.5, 0.01)`, `yaw = 0.0` (SW Living Room). When `slam_toolbox` starts from that pose, `map (0.0, 0.0, 0.0)` maps to Gazebo `(-4.2, -2.5, 0.0)`. Both `amcl.initial_pose` and `config/waypoints.yaml` follow that convention.
 
