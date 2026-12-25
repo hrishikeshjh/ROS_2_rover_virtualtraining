@@ -26,5 +26,9 @@ mission_metrics_*.csv
 frames_*.pdf
 frames_*.gv
 
+# PlatformIO build artifacts / downloaded firmware dependencies
+.pio/
+firmware/**/.pio/
+
 # Live verification default report directory
 artifacts/

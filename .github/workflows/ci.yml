@@ -79,6 +79,13 @@ jobs:
           colcon test-result --verbose
           python3 -m py_compile src/*/launch/*.py src/rover_mission/rover_mission/*.py tools/*.py
 
+      - name: Host-test ESP32 firmware kinematics
+        shell: bash
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I firmware/esp32_rover/include \
+            firmware/esp32_rover/test/test_rover_kinematics.cpp -lm -o /tmp/test_rover_kinematics
+          /tmp/test_rover_kinematics
+
       - name: Headless Gazebo smoke test (/scan, /imu, /camera/image, /battery_state, /ground_truth/odom)
         shell: bash
         run: |

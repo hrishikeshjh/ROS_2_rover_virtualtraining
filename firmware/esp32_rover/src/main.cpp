@@ -19,6 +19,7 @@
 #include <sensor_msgs/msg/joint_state.h>
 
 #include "rover_config.h"
+#include "rover_kinematics.h"
 
 namespace {
 rcl_allocator_t allocator;
@@ -64,8 +65,7 @@ void IRAM_ATTR isr_right_enc() {
 }
 
 void apply_motor_command(int pwm_pin, int dir_pin, float wheel_rad_s) {
-  const float max_rad_s = 10.0f;
-  const float duty = constrain(fabsf(wheel_rad_s) / max_rad_s, 0.0f, 1.0f);
+  const float duty = rover_kin::motor_duty(wheel_rad_s);
   digitalWrite(dir_pin, wheel_rad_s >= 0.0f ? HIGH : LOW);
   analogWrite(pwm_pin, static_cast<int>(duty * 255.0f));
 }
@@ -83,39 +83,35 @@ void publish_odometry_and_joints(float dt) {
   const long rt = right_ticks;
   interrupts();
 
-  const float ticks_to_rad = (2.0f * static_cast<float>(M_PI)) / ENCODER_TICKS_PER_REV;
-  const float dl_rad = static_cast<float>(lt - prev_left_ticks) * ticks_to_rad;
-  const float dr_rad = static_cast<float>(rt - prev_right_ticks) * ticks_to_rad;
+  const long d_left = lt - prev_left_ticks;
+  const long d_right = rt - prev_right_ticks;
   prev_left_ticks = lt;
   prev_right_ticks = rt;
 
-  left_pos_rad += dl_rad;
-  right_pos_rad += dr_rad;
-
-  const float dl_m = dl_rad * WHEEL_RADIUS_M;
-  const float dr_m = dr_rad * WHEEL_RADIUS_M;
-  const float ds = 0.5f * (dl_m + dr_m);
-  const float dyaw = (dr_m - dl_m) / WHEEL_SEPARATION_M;
-
-  pose_x += ds * cosf(pose_yaw + 0.5f * dyaw);
-  pose_y += ds * sinf(pose_yaw + 0.5f * dyaw);
-  pose_yaw = atan2f(sinf(pose_yaw + dyaw), cosf(pose_yaw + dyaw));
+  const rover_kin::Pose2D prev_pose = {pose_x, pose_y, pose_yaw};
+  const rover_kin::OdometryUpdate upd = rover_kin::apply_tick_deltas(
+      prev_pose, left_pos_rad, right_pos_rad, d_left, d_right, dt);
+  pose_x = upd.pose.x;
+  pose_y = upd.pose.y;
+  pose_yaw = upd.pose.yaw;
+  left_pos_rad = upd.left_pos_rad;
+  right_pos_rad = upd.right_pos_rad;
 
   msg_odom.pose.pose.position.x = pose_x;
   msg_odom.pose.pose.position.y = pose_y;
   msg_odom.pose.pose.orientation.z = sinf(0.5f * pose_yaw);
   msg_odom.pose.pose.orientation.w = cosf(0.5f * pose_yaw);
-  msg_odom.twist.twist.linear.x = ds / dt;
-  msg_odom.twist.twist.angular.z = dyaw / dt;
+  msg_odom.twist.twist.linear.x = upd.linear_m_s;
+  msg_odom.twist.twist.angular.z = upd.angular_rad_s;
   (void)rcl_publish(&pub_odom, &msg_odom, nullptr);
 
   // Replace with MPU6050/BNO055 I2C driver values on real hardware
-  msg_imu.angular_velocity.z = dyaw / dt;
+  msg_imu.angular_velocity.z = upd.angular_rad_s;
   msg_imu.linear_acceleration.z = 9.81;
   (void)rcl_publish(&pub_imu, &msg_imu, nullptr);
 
   double pos_buf[2] = {left_pos_rad, right_pos_rad};
-  double vel_buf[2] = {dl_rad / dt, dr_rad / dt};
+  double vel_buf[2] = {upd.left_vel_rad_s, upd.right_vel_rad_s};
   msg_joints.position.data = pos_buf;
   msg_joints.position.size = 2;
   msg_joints.velocity.data = vel_buf;
@@ -126,7 +122,7 @@ void publish_odometry_and_joints(float dt) {
 void publish_battery() {
   const float adc_v = (static_cast<float>(analogRead(PIN_BATTERY_ADC)) / 4095.0f) * 3.3f;
   const float pack_v = adc_v * BATTERY_DIVIDER_SCALE;
-  const float soc = constrain((pack_v - BATTERY_EMPTY_V) / (BATTERY_FULL_V - BATTERY_EMPTY_V), 0.0f, 1.0f);
+  const float soc = rover_kin::battery_soc(pack_v, BATTERY_FULL_V, BATTERY_EMPTY_V);
   msg_battery.voltage = pack_v;
   msg_battery.capacity = BATTERY_CAPACITY_AH;
   msg_battery.charge = soc * BATTERY_CAPACITY_AH;
@@ -173,15 +169,14 @@ void loop() {
   rclc_executor_spin_some(&executor, RCL_MS_TO_NS(5));
   const unsigned long now = millis();
 
-  if (now - last_cmd_ms > CMD_TIMEOUT_MS) {
+  if (!rover_kin::cmd_is_fresh(now, last_cmd_ms, CMD_TIMEOUT_MS)) {
     target_v = 0.0f;
     target_w = 0.0f;
   }
 
-  const float wl = (target_v - 0.5f * target_w * WHEEL_SEPARATION_M) / WHEEL_RADIUS_M;
-  const float wr = (target_v + 0.5f * target_w * WHEEL_SEPARATION_M) / WHEEL_RADIUS_M;
-  apply_motor_command(PIN_LEFT_PWM, PIN_LEFT_DIR, wl);
-  apply_motor_command(PIN_RIGHT_PWM, PIN_RIGHT_DIR, wr);
+  const rover_kin::WheelSpeeds speeds = rover_kin::twist_to_wheels(target_v, target_w);
+  apply_motor_command(PIN_LEFT_PWM, PIN_LEFT_DIR, speeds.left_rad_s);
+  apply_motor_command(PIN_RIGHT_PWM, PIN_RIGHT_DIR, speeds.right_rad_s);
 
   if (now - last_odom_ms >= ODOM_PERIOD_MS) {
     const float dt = max(1e-3f, static_cast<float>(now - last_odom_ms) * 1e-3f);
