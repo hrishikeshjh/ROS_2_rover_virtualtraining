@@ -20,7 +20,10 @@ from rover_mission.apriltag_docking_core import (  # noqa: E402
 class TestAprilTagDocking(unittest.TestCase):
     def test_detect_synthetic_tag_centered(self):
         d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_APRILTAG_36h11)
-        tag = cv2.aruco.generateImageMarker(d, 0, 120)
+        if hasattr(cv2.aruco, "generateImageMarker"):
+            tag = cv2.aruco.generateImageMarker(d, 0, 120)
+        else:
+            tag = cv2.aruco.drawMarker(d, 0, 120)
         canvas = np.full((360, 640, 3), 235, dtype=np.uint8)
         canvas[120:240, 260:380] = np.stack([tag] * 3, axis=-1)
         res = detect_apriltag_pose(canvas, tag_id=0, tag_size_m=0.105, fx=457.0, cx=320.0, cy=180.0)

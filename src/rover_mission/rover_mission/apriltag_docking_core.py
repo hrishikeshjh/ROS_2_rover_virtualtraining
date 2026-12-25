@@ -21,9 +21,12 @@ def detect_apriltag_pose(
     """
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY) if rgb.ndim == 3 else rgb
     dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_APRILTAG_36h11)
-    params = cv2.aruco.DetectorParameters()
-    detector = cv2.aruco.ArucoDetector(dictionary, params)
-    corners_list, ids, _ = detector.detectMarkers(gray)
+    if hasattr(cv2.aruco, "ArucoDetector"):
+        params = cv2.aruco.DetectorParameters()
+        detector = cv2.aruco.ArucoDetector(dictionary, params)
+        corners_list, ids, _ = detector.detectMarkers(gray)
+    else:
+        corners_list, ids, _ = cv2.aruco.detectMarkers(gray, dictionary)
     if ids is None:
         return None
     flat_ids = np.asarray(ids).flatten()
