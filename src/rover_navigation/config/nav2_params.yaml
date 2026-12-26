@@ -151,7 +151,7 @@ controller_server:
       CostCritic:
         enabled: true
         cost_power: 1
-        cost_weight: 3.81
+        cost_weight: 5.0
         critical_cost: 300.0
         consider_footprint: false
         collision_cost: 1000000.0
@@ -229,8 +229,8 @@ local_costmap:
           observation_persistence: 0.0
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 4.0
-        inflation_radius: 0.45
+        cost_scaling_factor: 3.5
+        inflation_radius: 0.50
       always_send_full_costmap: true
 
 global_costmap:
@@ -264,8 +264,8 @@ global_costmap:
           obstacle_min_range: 0.15
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 4.0
-        inflation_radius: 0.45
+        cost_scaling_factor: 3.5
+        inflation_radius: 0.50
       always_send_full_costmap: true
 
 planner_server:
