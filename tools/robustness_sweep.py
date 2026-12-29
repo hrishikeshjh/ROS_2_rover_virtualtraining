@@ -142,6 +142,47 @@ DEFAULT_CANDIDATES: Dict[str, Dict[str, Any]] = {
             }
         },
     },
+    "wide_margin_mppi": {
+        "description": "Wider inflation (0.55 m, scale 3.0), higher CostCritic (6.0), slightly lower vx_max (0.42), and 40 Hz EKF",
+        "nav2_overrides": {
+            "controller_server": {
+                "ros__parameters": {
+                    "FollowPath": {
+                        "vx_max": 0.42,
+                        "CostCritic": {"cost_weight": 6.0},
+                        "PathAlignCritic": {"cost_weight": 16.0},
+                    }
+                }
+            },
+            "local_costmap": {
+                "local_costmap": {
+                    "ros__parameters": {
+                        "inflation_layer": {
+                            "inflation_radius": 0.55,
+                            "cost_scaling_factor": 3.0,
+                        }
+                    }
+                }
+            },
+            "global_costmap": {
+                "global_costmap": {
+                    "ros__parameters": {
+                        "inflation_layer": {
+                            "inflation_radius": 0.55,
+                            "cost_scaling_factor": 3.0,
+                        }
+                    }
+                }
+            },
+        },
+        "ekf_overrides": {
+            "ekf_filter_node": {
+                "ros__parameters": {
+                    "frequency": 40.0,
+                }
+            }
+        },
+    },
 }
 
 

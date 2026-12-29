@@ -176,6 +176,322 @@
           ]
         }
       ]
+    },
+    {
+      "date": "2026-12-29",
+      "seed": 20261229,
+      "git_sha": "aa42eed",
+      "winner": "baseline",
+      "winner_score": 99.974,
+      "promoted": false,
+      "candidates": [
+        {
+          "name": "baseline",
+          "description": "Current champion nav2_params.yaml + ekf.yaml",
+          "metrics": {
+            "total_score": 99.974,
+            "success_rate": 1.0,
+            "total_collisions": 0.0,
+            "mean_min_clearance_m": 0.6304,
+            "mean_ekf_ate_rmse_m": 0.0026,
+            "mean_path_efficiency": 1.0519
+          },
+          "scenarios": [
+            {
+              "goals_total": 2,
+              "goals_succeeded": 2,
+              "goal_details": [
+                {
+                  "name": "kitchen_south",
+                  "status": "succeeded",
+                  "elapsed_s": 22.42
+                },
+                {
+                  "name": "bedroom",
+                  "status": "succeeded",
+                  "elapsed_s": 37.25
+                }
+              ],
+              "min_clearance_m": 0.5123,
+              "collision_samples": 0,
+              "ekf_ate_rmse_m": 0.0026,
+              "odom_ate_rmse_m": 0.0026,
+              "actual_dist_m": 17.8281,
+              "straight_dist_m": 16.1183,
+              "path_efficiency": 1.1061,
+              "error": null,
+              "elapsed_s": 59.67,
+              "ekf_samples": 1656,
+              "gt_samples": 2761,
+              "scenario": "apartment_slip",
+              "world": "apartment",
+              "enable_wheel_slip": true,
+              "goals_requested": [
+                {
+                  "name": "kitchen_south",
+                  "x": 7.129,
+                  "y": -1.452,
+                  "yaw": 0.101
+                },
+                {
+                  "name": "bedroom",
+                  "x": 1.277,
+                  "y": 5.026,
+                  "yaw": -1.645
+                }
+              ]
+            },
+            {
+              "goals_total": 2,
+              "goals_succeeded": 2,
+              "goal_details": [
+                {
+                  "name": "west_aisle",
+                  "status": "succeeded",
+                  "elapsed_s": 14.41
+                },
+                {
+                  "name": "central_hub_south",
+                  "status": "succeeded",
+                  "elapsed_s": 16.1
+                }
+              ],
+              "min_clearance_m": 0.7485,
+              "collision_samples": 0,
+              "ekf_ate_rmse_m": 0.0026,
+              "odom_ate_rmse_m": 0.0025,
+              "actual_dist_m": 9.9531,
+              "straight_dist_m": 9.9757,
+              "path_efficiency": 0.9977,
+              "error": null,
+              "elapsed_s": 30.51,
+              "ekf_samples": 924,
+              "gt_samples": 1574,
+              "scenario": "warehouse_slip",
+              "world": "warehouse",
+              "enable_wheel_slip": true,
+              "goals_requested": [
+                {
+                  "name": "west_aisle",
+                  "x": 0.064,
+                  "y": 3.51,
+                  "yaw": -0.091
+                },
+                {
+                  "name": "central_hub_south",
+                  "x": 6.533,
+                  "y": 3.504,
+                  "yaw": -0.077
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tight_path_tracker",
+          "description": "Stronger PathAlign/PathFollow critics, tighter goal tolerance (0.16 m), higher EKF frequency (40 Hz)",
+          "metrics": {
+            "total_score": 99.702,
+            "success_rate": 1.0,
+            "total_collisions": 0.0,
+            "mean_min_clearance_m": 0.5882,
+            "mean_ekf_ate_rmse_m": 0.0036,
+            "mean_path_efficiency": 1.057
+          },
+          "scenarios": [
+            {
+              "goals_total": 2,
+              "goals_succeeded": 2,
+              "goal_details": [
+                {
+                  "name": "kitchen_south",
+                  "status": "succeeded",
+                  "elapsed_s": 21.35
+                },
+                {
+                  "name": "bedroom",
+                  "status": "succeeded",
+                  "elapsed_s": 32.5
+                }
+              ],
+              "min_clearance_m": 0.4905,
+              "collision_samples": 0,
+              "ekf_ate_rmse_m": 0.0044,
+              "odom_ate_rmse_m": 0.0044,
+              "actual_dist_m": 17.797,
+              "straight_dist_m": 16.0501,
+              "path_efficiency": 1.1088,
+              "error": null,
+              "elapsed_s": 53.86,
+              "ekf_samples": 2025,
+              "gt_samples": 2509,
+              "scenario": "apartment_slip",
+              "world": "apartment",
+              "enable_wheel_slip": true,
+              "goals_requested": [
+                {
+                  "name": "kitchen_south",
+                  "x": 7.129,
+                  "y": -1.452,
+                  "yaw": 0.101
+                },
+                {
+                  "name": "bedroom",
+                  "x": 1.277,
+                  "y": 5.026,
+                  "yaw": -1.645
+                }
+              ]
+            },
+            {
+              "goals_total": 2,
+              "goals_succeeded": 2,
+              "goal_details": [
+                {
+                  "name": "west_aisle",
+                  "status": "succeeded",
+                  "elapsed_s": 13.9
+                },
+                {
+                  "name": "central_hub_south",
+                  "status": "succeeded",
+                  "elapsed_s": 19.05
+                }
+              ],
+              "min_clearance_m": 0.6859,
+              "collision_samples": 0,
+              "ekf_ate_rmse_m": 0.0028,
+              "odom_ate_rmse_m": 0.0028,
+              "actual_dist_m": 10.0651,
+              "straight_dist_m": 10.0129,
+              "path_efficiency": 1.0052,
+              "error": null,
+              "elapsed_s": 32.96,
+              "ekf_samples": 1201,
+              "gt_samples": 1475,
+              "scenario": "warehouse_slip",
+              "world": "warehouse",
+              "enable_wheel_slip": true,
+              "goals_requested": [
+                {
+                  "name": "west_aisle",
+                  "x": 0.064,
+                  "y": 3.51,
+                  "yaw": -0.091
+                },
+                {
+                  "name": "central_hub_south",
+                  "x": 6.533,
+                  "y": 3.504,
+                  "yaw": -0.077
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "wide_margin_mppi",
+          "description": "Wider inflation (0.55 m, scale 3.0), higher CostCritic (6.0), slightly lower vx_max (0.42), and 40 Hz EKF",
+          "metrics": {
+            "total_score": 99.954,
+            "success_rate": 1.0,
+            "total_collisions": 0.0,
+            "mean_min_clearance_m": 0.636,
+            "mean_ekf_ate_rmse_m": 0.0046,
+            "mean_path_efficiency": 1.0518
+          },
+          "scenarios": [
+            {
+              "goals_total": 2,
+              "goals_succeeded": 2,
+              "goal_details": [
+                {
+                  "name": "kitchen_south",
+                  "status": "succeeded",
+                  "elapsed_s": 23.67
+                },
+                {
+                  "name": "bedroom",
+                  "status": "succeeded",
+                  "elapsed_s": 36.9
+                }
+              ],
+              "min_clearance_m": 0.5708,
+              "collision_samples": 0,
+              "ekf_ate_rmse_m": 0.0065,
+              "odom_ate_rmse_m": 0.0047,
+              "actual_dist_m": 17.9005,
+              "straight_dist_m": 16.1086,
+              "path_efficiency": 1.1112,
+              "error": null,
+              "elapsed_s": 60.58,
+              "ekf_samples": 2278,
+              "gt_samples": 2810,
+              "scenario": "apartment_slip",
+              "world": "apartment",
+              "enable_wheel_slip": true,
+              "goals_requested": [
+                {
+                  "name": "kitchen_south",
+                  "x": 7.129,
+                  "y": -1.452,
+                  "yaw": 0.101
+                },
+                {
+                  "name": "bedroom",
+                  "x": 1.277,
+                  "y": 5.026,
+                  "yaw": -1.645
+                }
+              ]
+            },
+            {
+              "goals_total": 2,
+              "goals_succeeded": 2,
+              "goal_details": [
+                {
+                  "name": "west_aisle",
+                  "status": "succeeded",
+                  "elapsed_s": 14.65
+                },
+                {
+                  "name": "central_hub_south",
+                  "status": "succeeded",
+                  "elapsed_s": 19.3
+                }
+              ],
+              "min_clearance_m": 0.7012,
+              "collision_samples": 0,
+              "ekf_ate_rmse_m": 0.0026,
+              "odom_ate_rmse_m": 0.0026,
+              "actual_dist_m": 9.9157,
+              "straight_dist_m": 9.9903,
+              "path_efficiency": 0.9925,
+              "error": null,
+              "elapsed_s": 33.95,
+              "ekf_samples": 1273,
+              "gt_samples": 1592,
+              "scenario": "warehouse_slip",
+              "world": "warehouse",
+              "enable_wheel_slip": true,
+              "goals_requested": [
+                {
+                  "name": "west_aisle",
+                  "x": 0.064,
+                  "y": 3.51,
+                  "yaw": -0.091
+                },
+                {
+                  "name": "central_hub_south",
+                  "x": 6.533,
+                  "y": 3.504,
+                  "yaw": -0.077
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }
