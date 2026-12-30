@@ -107,7 +107,7 @@ controller_server:
       vx_std: 0.2
       vy_std: 0.0
       wz_std: 0.4
-      vx_max: 0.45
+      vx_max: 0.42
       vx_min: -0.20
       vy_max: 0.0
       wz_max: 1.2
@@ -136,7 +136,7 @@ controller_server:
       GoalCritic:
         enabled: true
         cost_power: 1
-        cost_weight: 5.0
+        cost_weight: 4.5
         threshold_to_consider: 1.4
       GoalAngleCritic:
         enabled: true
@@ -146,12 +146,12 @@ controller_server:
       PreferForwardCritic:
         enabled: true
         cost_power: 1
-        cost_weight: 5.0
+        cost_weight: 5.5
         threshold_to_consider: 0.5
       CostCritic:
         enabled: true
         cost_power: 1
-        cost_weight: 5.0
+        cost_weight: 6.0
         critical_cost: 300.0
         consider_footprint: false
         collision_cost: 1000000.0
@@ -229,8 +229,8 @@ local_costmap:
           observation_persistence: 0.0
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 3.5
-        inflation_radius: 0.50
+        cost_scaling_factor: 3.2
+        inflation_radius: 0.54
       always_send_full_costmap: true
 
 global_costmap:
@@ -264,8 +264,8 @@ global_costmap:
           obstacle_min_range: 0.15
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 3.5
-        inflation_radius: 0.50
+        cost_scaling_factor: 3.2
+        inflation_radius: 0.54
       always_send_full_costmap: true
 
 planner_server:
