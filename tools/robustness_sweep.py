@@ -142,6 +142,66 @@ DEFAULT_CANDIDATES: Dict[str, Dict[str, Any]] = {
             }
         },
     },
+    "adaptive_ekf_mppi": {
+        "description": "Higher MPPI sample count (1200), lower temperature (0.25), CostCritic (5.5), 40 Hz EKF with 0.20s sensor timeout and larger odom queue (20)",
+        "nav2_overrides": {
+            "controller_server": {
+                "ros__parameters": {
+                    "FollowPath": {
+                        "batch_size": 1200,
+                        "temperature": 0.25,
+                        "gamma": 0.02,
+                        "CostCritic": {"cost_weight": 5.5},
+                    }
+                }
+            }
+        },
+        "ekf_overrides": {
+            "ekf_filter_node": {
+                "ros__parameters": {
+                    "frequency": 40.0,
+                    "sensor_timeout": 0.20,
+                    "odom0_queue_size": 20,
+                }
+            }
+        },
+    },
+    "wide_margin_mppi": {
+        "description": "Wider inflation radius (0.54 m), cost_scaling_factor (3.2), stronger CostCritic (6.0), slightly lower vx_max (0.42)",
+        "nav2_overrides": {
+            "controller_server": {
+                "ros__parameters": {
+                    "FollowPath": {
+                        "vx_max": 0.42,
+                        "CostCritic": {"cost_weight": 6.0},
+                        "GoalCritic": {"cost_weight": 4.5},
+                        "PreferForwardCritic": {"cost_weight": 5.5},
+                    }
+                }
+            },
+            "local_costmap": {
+                "local_costmap": {
+                    "ros__parameters": {
+                        "inflation_layer": {
+                            "inflation_radius": 0.54,
+                            "cost_scaling_factor": 3.2,
+                        }
+                    }
+                }
+            },
+            "global_costmap": {
+                "global_costmap": {
+                    "ros__parameters": {
+                        "inflation_layer": {
+                            "inflation_radius": 0.54,
+                            "cost_scaling_factor": 3.2,
+                        }
+                    }
+                }
+            },
+        },
+        "ekf_overrides": {},
+    },
 }
 
 
