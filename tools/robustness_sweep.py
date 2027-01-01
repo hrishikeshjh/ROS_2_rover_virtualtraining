@@ -142,6 +142,83 @@ DEFAULT_CANDIDATES: Dict[str, Dict[str, Any]] = {
             }
         },
     },
+    "smooth_corridor_ekf": {
+        "description": "Smoother cost decay (3.0) with 0.52 m inflation, higher planner cost_travel_multiplier (2.5), 40 Hz EKF",
+        "nav2_overrides": {
+            "planner_server": {
+                "ros__parameters": {
+                    "GridBased": {
+                        "cost_travel_multiplier": 2.5,
+                    }
+                }
+            },
+            "controller_server": {
+                "ros__parameters": {
+                    "FollowPath": {
+                        "CostCritic": {"cost_weight": 5.5},
+                        "PathAlignCritic": {"cost_weight": 16.0},
+                    }
+                }
+            },
+            "local_costmap": {
+                "local_costmap": {
+                    "ros__parameters": {
+                        "inflation_layer": {
+                            "inflation_radius": 0.52,
+                            "cost_scaling_factor": 3.0,
+                        }
+                    }
+                }
+            },
+            "global_costmap": {
+                "global_costmap": {
+                    "ros__parameters": {
+                        "inflation_layer": {
+                            "inflation_radius": 0.52,
+                            "cost_scaling_factor": 3.0,
+                        }
+                    }
+                }
+            },
+        },
+        "ekf_overrides": {
+            "ekf_filter_node": {
+                "ros__parameters": {
+                    "frequency": 40.0,
+                    "odom0_nodelay": True,
+                    "imu0_nodelay": True,
+                }
+            }
+        },
+    },
+    "damped_mppi_slip": {
+        "description": "Lower MPPI temperature (0.25), higher gamma (0.02), tighter xy tol (0.18 m), 50 Hz EKF with 0.20s timeout",
+        "nav2_overrides": {
+            "controller_server": {
+                "ros__parameters": {
+                    "general_goal_checker": {
+                        "xy_goal_tolerance": 0.18,
+                    },
+                    "FollowPath": {
+                        "temperature": 0.25,
+                        "gamma": 0.02,
+                        "CostCritic": {"cost_weight": 5.5},
+                        "PreferForwardCritic": {"cost_weight": 6.0},
+                    },
+                }
+            }
+        },
+        "ekf_overrides": {
+            "ekf_filter_node": {
+                "ros__parameters": {
+                    "frequency": 50.0,
+                    "sensor_timeout": 0.20,
+                    "odom0_nodelay": True,
+                    "imu0_nodelay": True,
+                }
+            }
+        },
+    },
 }
 
 
